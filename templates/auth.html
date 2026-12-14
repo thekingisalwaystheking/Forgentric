@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Create account' if register else 'Sign in' }}{% endblock %}
+{% block content %}
+<div class="auth-layout">
+    <section class="auth-story"><a href="{{ url_for('login') }}" class="brand"><span class="brand-icon">D<span>Q</span></span>DevQuest</a>
+        <div><p class="eyebrow">FOR THE WORLDS YOU WANT TO BUILD</p><h1>Big ideas.<br>One clear<br><em>next step.</em></h1><p class="intro">Turn game concepts into projects, milestones and work you can actually finish.</p></div>
+        <div class="auth-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="art-card"><span>FIRST PLAYABLE</span><strong>Make it happen.</strong><div class="progress-track"><i style="width:68%"></i></div><small>One task closer.</small></div><span class="floating-spark">✦</span></div>
+        <span class="muted small">A personal workspace for game makers.</span>
+    </section>
+    <section class="auth-form-wrap"><div class="auth-form"><span class="badge">{{ 'YOUR NEXT CHAPTER' if register else 'WELCOME BACK' }}</span><h2>{{ 'Create your workspace' if register else 'Pick up where you left off.' }}</h2><p class="muted">{{ 'Keep your projects and progress in one place.' if register else 'Sign in to see what is next for your projects.' }}</p>
+    <form method="post" class="stack-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label>Username<input name="username" value="{{ request.form.get('username','') }}" autocomplete="username" required maxlength="30" {% if register %}minlength="3" pattern="[A-Za-z0-9_-]+"{% endif %} autofocus></label>
+        {% if register %}<small class="field-hint">3–30 letters, numbers, underscores or hyphens.</small>{% endif %}
+        <label>Password<input type="password" name="password" autocomplete="{{ 'new-password' if register else 'current-password' }}" required {% if register %}minlength="8" maxlength="200"{% endif %}></label>
+        {% if register %}<label>Confirm password<input type="password" name="confirmation" autocomplete="new-password" required minlength="8" maxlength="200"></label>{% endif %}
+        <button class="button primary wide">{{ 'Create account' if register else 'Sign in' }} <span aria-hidden="true">↗</span></button>
+    </form>
+    <p class="auth-switch">{% if register %}Already have an account? <a href="{{ url_for('login') }}">Sign in</a>{% else %}New here? <a href="{{ url_for('register') }}">Create an account</a>{% endif %}</p>
+    <p class="small muted">No external account or AI service required.</p>
+    </div></section>
+</div>
+{% endblock %}

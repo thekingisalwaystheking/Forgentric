@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0d1119">
+    <title>{% block title %}Dashboard{% endblock %} · DevQuest</title>
+    <link rel="icon" href="{{ url_for('static', filename='icon.svg') }}" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+{% if g.user %}
+<div class="app-shell">
+    <aside class="sidebar">
+        <a class="brand" href="{{ url_for('dashboard') }}"><span class="brand-icon">D<span>Q</span></span><span>DevQuest<small>BUILD WITH INTENT</small></span></a>
+        <nav aria-label="Main navigation" class="main-nav">
+            <span class="nav-label">WORKSPACE</span>
+            <a class="{{ 'active' if request.endpoint == 'dashboard' else '' }}" href="{{ url_for('dashboard') }}"><span aria-hidden="true">◈</span> Overview</a>
+            <a class="{{ 'active' if request.endpoint in ['projects','project_detail','project_new','project_edit'] else '' }}" href="{{ url_for('projects') }}"><span aria-hidden="true">▣</span> Projects</a>
+            <a class="{{ 'active' if request.endpoint in ['tasks','task_new','task_edit'] else '' }}" href="{{ url_for('tasks') }}"><span aria-hidden="true">✓</span> All tasks</a>
+        </nav>
+        <div class="sidebar-projects"><span class="nav-label">YOUR PROJECTS</span>
+        {% for item in sidebar_projects %}
+            <a href="{{ url_for('project_detail', project_id=item.id) }}"><i></i><span>{{ item.title }}</span></a>
+        {% else %}<p class="muted small">Your next idea starts here.</p>{% endfor %}
+        </div>
+        <div class="sidebar-bottom"><div class="sidebar-note"><span class="spark">✦</span><strong>Small steps. Real progress.</strong><p>Give your next idea somewhere to grow.</p></div>
+        <div class="user-row"><span class="avatar">{{ g.user.username[:1]|upper }}</span><span class="username">{{ g.user.username }}<small>Personal workspace</small></span>
+        <form action="{{ url_for('logout') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="icon-button" title="Sign out" aria-label="Sign out">↪</button></form></div></div>
+    </aside>
+    <div class="workspace">
+        <header class="topbar"><span><span class="status-dot"></span> Your creative workspace</span><a href="{{ url_for('export_csv') }}" class="text-link">↓ Export tasks</a></header>
+        <main id="main-content" class="page">
+{% else %}<main id="main-content" class="public-page">{% endif %}
+{% for category,message in get_flashed_messages(with_categories=true) %}<div class="notice {{ category }}" role="status">{{ message }}</div>{% endfor %}
+{% block content %}{% endblock %}
+{% if g.user %}</main><footer class="app-footer"><span>DEVQUEST</span><span>Your ideas. A little more organised.</span></footer></div></div>{% else %}</main>{% endif %}
+<div id="live-status" class="sr-only" aria-live="polite"></div>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "passed": [
+    "Python syntax: app.py",
+    "Python syntax: tests\\test_app.py",
+    "Database ownership joins exclude another account's tasks",
+    "Milestone deletion retains tasks and clears their link",
+    "Database rejects unsupported task status",
+    "Project deletion cascades to its tasks",
+    "Usernames are unique irrespective of case",
+    "Required source, documentation and 11 templates exist"
+  ],
+  "integration_tests": "Not run: Flask unavailable in this environment"
+}

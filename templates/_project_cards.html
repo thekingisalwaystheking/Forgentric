@@ -1,0 +1,9 @@
+{% for project in projects %}
+{% set percentage = ((project.done_count / project.task_count * 100)|round|int) if project.task_count else 0 %}
+<a class="project-card panel" href="{{ url_for('project_detail', project_id=project.id) }}">
+    <div class="card-top"><span class="project-symbol">{{ project.title[:1]|upper }}</span><span class="badge">{{ project.engine }}</span><span class="card-arrow">↗</span></div>
+    <h3>{{ project.title }}</h3><p class="project-description">{{ project.description or 'An idea with room to grow. Add tasks and plan your next step.' }}</p>
+    <div class="progress-caption"><span>{{ project.done_count }} / {{ project.task_count }} tasks complete</span><strong>{{ percentage }}%</strong></div><div class="progress-track"><i style="width:{{ percentage }}%"></i></div>
+    <div class="card-bottom"><span>{{ 'Archived' if project.archived else 'In the making' }}</span><span>{{ project.due_date or 'No target date' }}</span></div>
+</a>
+{% endfor %}

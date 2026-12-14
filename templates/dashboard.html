@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">YOUR NEXT CHAPTER</p><h1>Let's make progress<span>.</span></h1><p class="muted">Welcome back, {{ g.user.username }}. Keep the next step in sight.</p></div><a class="button primary" href="{{ url_for('project_new') }}">+ New project</a></div>
+<section class="stats-grid" aria-label="Workspace summary">
+    <div class="stat panel"><span>Active projects</span><strong>{{ projects|length }}<small>▣</small></strong><p>Ideas in motion</p></div>
+    <div class="stat panel"><span>Open tasks</span><strong>{{ total-completed }}<small>◷</small></strong><p>{{ doing }} currently in progress</p></div>
+    <div class="stat panel"><span>Completed tasks</span><strong>{{ completed }}<small>✓</small></strong><p>Small wins that add up</p></div>
+    <div class="stat panel progress-stat"><span>Overall progress</span><strong>{{ progress }}<small>%</small></strong><div class="progress-track"><i style="width:{{ progress }}%"></i></div></div>
+</section>
+<section><div class="section-heading"><h2>Your projects <span class="count">{{ projects|length }}</span></h2><a class="text-link" href="{{ url_for('projects') }}">View all ↗</a></div>
+{% if projects %}<div class="project-grid">{% include '_project_cards.html' %}</div>{% else %}<div class="empty-state panel"><span>✦</span><h2>Every game starts with an idea.</h2><p>Create your first project, add a few tasks and start building momentum.</p><a class="button primary" href="{{ url_for('project_new') }}">Create your first project</a></div>{% endif %}</section>
+<div class="dashboard-bottom"><section class="panel"><div class="section-heading"><h2>Coming up</h2><span class="badge">NEXT DEADLINES</span></div>
+{% for task in upcoming %}<a class="activity-row" href="{{ url_for('task_edit', task_id=task.id) }}"><span class="task-check">○</span><span class="activity-title"><strong>{{ task.title }}</strong><small>{{ task.project_title }}</small></span><span class="date-label {{ 'overdue' if task.due_date < today else '' }}">{{ task.due_date }}</span></a>{% else %}<div class="quiet-empty">No open deadlines. Add a due date when you need one.</div>{% endfor %}</section>
+<section class="panel"><div class="section-heading"><h2>Recently added</h2><a class="text-link" href="{{ url_for('tasks') }}">All tasks ↗</a></div>
+{% for task in tasks %}<a class="activity-row" href="{{ url_for('task_edit', task_id=task.id) }}"><span class="task-check {{ task.status }}">{{ '✓' if task.status == 'done' else '○' }}</span><span class="activity-title"><strong>{{ task.title }}</strong><small>{{ task.project_title }}</small></span><span class="pill {{ task.status }}">{{ statuses[task.status] }}</span></a>{% else %}<div class="quiet-empty">Your task list is a blank canvas.</div>{% endfor %}</section></div>
+{% endblock %}

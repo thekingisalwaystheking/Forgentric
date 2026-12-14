@@ -1,0 +1,2 @@
+{% extends 'base.html' %}{% block title %}{{ error.code }}{% endblock %}
+{% block content %}<section class="empty-state panel error-panel"><span>{{ error.code }}</span><h1>{{ 'Page not found' if error.code == 404 else 'Something needs your attention' }}</h1><p>{{ error.description }}</p><a class="button primary" href="{{ url_for('dashboard') if g.user else url_for('login') }}">Back to {{ 'workspace' if g.user else 'sign in' }}</a></section>{% endblock %}
