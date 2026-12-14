@@ -1,6 +1,5 @@
 # DevQuest
 
-### Video Demo
 
 ## Description
 
