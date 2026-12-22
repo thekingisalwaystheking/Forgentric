@@ -1,20 +1,19 @@
 {
-  "release": "DevQuest 2.0 release candidate",
+  "release": "DevQuest 2.1 release candidate",
   "verified": {
-    "automated_tests": "24 passed (14 original tests plus 10 new regression tests)",
+    "automated_tests": "31 passed locally (24 existing and 7 advanced workspace tests)",
     "python_runtime": "3.12",
-    "javascript_syntax": "app.js and public.js checked",
+    "javascript_syntax": "app.js checked",
     "source_desktop_smoke_test": "Passed",
-    "linux_pyinstaller_build": "Passed",
-    "linux_packaged_smoke_test": "Passed",
-    "database_migration": "Tested with a v1 database, preserving original rows",
-    "role_permissions": "Tested invitation acceptance, private isolation, editor/viewer, sharing revocation, assignment and design plan access"
+    "backup_restore": "CLI and desktop source backup/restore round trip passed, never overwrite destination",
+    "database_migration": "Original v1 migration regression passed",
+    "role_permissions": "Existing collaboration tests and new studio, comments, attachment and repository permissions passed",
+    "github_snapshot": "Mock API snapshot and refresh throttling tested; real upstream network not verified"
   },
   "not_verified": [
-    "Desktop/mobile browser screenshot and visual QA",
-    "Actual Windows executable (must be built and tested on a Windows runner)",
+    "Real desktop/mobile visual QA",
+    "2.1 Windows executable (CI workflow builds on main push)",
     "Public live deployment",
-    "GitHub upload or release",
     "External security audit"
   ]
 }

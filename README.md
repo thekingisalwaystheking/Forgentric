@@ -98,3 +98,26 @@ See [ROADMAP.md](ROADMAP.md) and [CONTRIBUTING.md](CONTRIBUTING.md). Report secu
 ## License
 
 MIT — see [LICENSE](LICENSE). Original project by Manan Yadav. AI-assisted development was used for the upgrade and testing.
+
+## DevQuest 2.1 — Developer workspace
+
+- **Settings → Appearance:** Emerald (original), Light, Midnight, Obsidian and system themes; accent presets, comfortable/compact density, reduced motion, and deadline reminder window. Preferences persist per account.
+- **Calendar:** month view and chronological development roadmap based on project, task, milestone and studio due dates.
+- **Activity:** in-app reminders, pending invites and accessible project history. Activity is recorded for new changes; earlier events are not reconstructed. No email or background push service is included.
+- **Developer studio:** editable records for assets, bugs, levels, playtests, mechanics, documents and releases, including details, due dates and status. This is a planning tracker, not a game engine, binary asset editor or automated release publisher.
+- **Discussion:** task comments with existing editor/viewer permissions, and explicit links to GitHub issues.
+- **Attachments:** workspace-authorized downloads, limited file extensions, 5 MB per file and 50 MB per project. Files are stored in SQLite and forced to download; they are not scanned for malware. Treat files from other users as untrusted.
+- **GitHub:** link an owner/repository public repository from Studio; refresh to retrieve a small read-only snapshot of recent commits, open issues, PRs, contributors and releases. No access token, private repository access, write-back or automatic synchronization. Requires outbound HTTPS and is subject to GitHub's public API limits. Failed refreshes preserve the prior snapshot; refreshes are throttled to five minutes. See [GitHub REST API](https://docs.github.com/en/rest).
+- **Templates:** blank, game, web app and software project templates seed editable milestones.
+- **Shortcuts:** Alt+O overview, Alt+C calendar, Alt+N activity, Alt+S settings (browser/OS shortcuts may take precedence).
+
+### Full database backup and recovery
+
+Only a trusted server operator may access a full SQLite backup (it contains all users, password hashes, attachments and project data). Store these files outside the repository and never share or upload them publicly. Source commands:
+
+```sh
+flask --app app backup-db /path/to/backup.sqlite
+flask --app app restore-db /path/to/backup.sqlite /path/to/restored.sqlite
+```
+
+Windows desktop (PowerShell): `./DevQuest.exe --backup backup.sqlite` and `./DevQuest.exe --restore backup.sqlite restored.sqlite`. The restore validates SQLite integrity and creates a new file; it never overwrites the live database. Stop the application, keep a copy of the live database and its local secret, then replace the live database with the validated restored file before restarting. Test recovery with a disposable instance first. SQLite's online backup API creates a consistent copy while the source is running.

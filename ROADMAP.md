@@ -1,27 +1,24 @@
 # DevQuest roadmap
 
-The goal is to become a useful, self-hostable development workspace for solo game developers and small studios. Priorities are subject to contributor feedback. Planned items are not claims of current functionality.
+An open-source self-hostable development workspace for solo developers and small studios.
 
-## 2.0 release candidate
-- [x] Public product landing, scroll-driven walkthrough and login/signup redesign
-- [x] Existing Flask/SQLite project boards, milestones, priorities, deadlines, search and CSV export preserved
-- [x] Team invitations, acceptance, role-based editing and read-only viewing
-- [x] Shared projects, task assignment and membership revocation
-- [x] Dashboard progress metrics and analytics, layout preference
-- [x] Game-specific project design and release plan
-- [x] Migration tests and contribution documents
-- [x] Windows build configuration and local desktop launcher
-- [ ] Desktop and mobile visual QA in a live browser
-- [ ] Execute Windows CI build and validate the actual executable
-- [ ] Publish tagged release and checksums; collect real feedback
+## 2.0
+- [x] Interactive product landing, account flows and dashboard
+- [x] Team sharing, role checks, project boards, assignments and game design plan
+- [x] Automated Windows/Linux tests and Windows executable build workflow
+- [x] MIT license and contribution guides
 
-## Next milestones
-- Public hosted demo with isolated disposable data, subject to production hardening
-- Email verification, account recovery, authentication throttling and session revocation
-- Project activity history and task comments
-- Real-time board updates across connected clients
-- Advanced project analytics, reports and flexible dashboard widgets
-- Release checklists, issue templates and integrations validated by user demand
-- Secure backups and restore workflow; evaluate PostgreSQL for larger deployments
+## 2.1
+- [x] Appearance settings with per-account theme, accent, density and motion
+- [x] Calendar, upcoming roadmap, in-app reminders and project activity
+- [x] Developer studio categories, comments, downloadable attachments and release planning
+- [x] Public GitHub repository snapshot and issue links
+- [x] Project templates, shortcuts, full database backup and non-destructive restore
+- [ ] Real-device visual and accessibility review
+- [ ] Live public HTTPS demo with isolated data
+- [ ] Private repository integration via GitHub App/OAuth, webhook sync and issue write-back
+- [ ] Account recovery, email verification, authentication throttling, session revocation
+- [ ] Optional email/push reminders, real-time team updates, asset versioning and build automation
+- [ ] External security review, permanent tagged release, and user feedback
 
-Validate the need for each feature with users. Track actual GitHub adoption and contributions; do not manufacture project metrics.
+Do not manufacture usage metrics or claim production readiness before validation.

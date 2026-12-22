@@ -26,7 +26,7 @@ def self_test():
         os.environ["DEVQUEST_DATA_DIR"] = directory
         app = create_app({"TESTING": True, "SECRET_KEY": "desktop-self-test-only"})
         with app.test_client() as client:
-            for route in ("/", "/about", "/login", "/register", "/static/public.css", "/static/app.js"):
+            for route in ("/", "/about", "/login", "/register", "/static/public.css", "/static/app.js", "/static/appearance.css"):
                 response = client.get(route)
                 if response.status_code != 200:
                     raise RuntimeError(f"Packaged resource failed: {route} ({response.status_code})")
@@ -37,6 +37,9 @@ def main():
     parser = argparse.ArgumentParser(description="DevQuest local desktop launcher")
     parser.add_argument("--self-test", action="store_true", help="Verify packaged resources without opening the browser")
     parser.add_argument("--no-browser", action="store_true", help="Do not open the browser automatically")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--backup", metavar="DESTINATION", help="Create a full private database backup at a new file")
+    mode.add_argument("--restore", nargs=2, metavar=("SOURCE","DESTINATION"), help="Validate backup and restore to a new file")
     args = parser.parse_args()
     if args.self_test:
         self_test()
@@ -46,6 +49,16 @@ def main():
     os.environ["DEVQUEST_TRUSTED_HOSTS"] = "127.0.0.1,localhost"
     os.environ.pop("DEVQUEST_HTTPS", None)
     app = create_app()
+    if args.backup or args.restore:
+        import click
+        command = ["backup-db", args.backup] if args.backup else ["restore-db", *args.restore]
+        try:
+            with app.app_context():
+                app.cli.main(args=command, standalone_mode=False)
+        except click.ClickException as error:
+            error.show()
+            raise SystemExit(error.exit_code) from error
+        return
     server = create_server(app, host="127.0.0.1", port=0, threads=4)
     endpoint = f"http://127.0.0.1:{server.effective_port}"
     print(f"DevQuest is ready at {endpoint}", flush=True)

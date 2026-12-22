@@ -102,3 +102,22 @@ if (layouts.length && atlas) {
         try { localStorage.setItem("devquest-layout", button.dataset.layout); } catch {}
     }));
 }
+
+// Preview personal appearance immediately, saving only when the form is submitted.
+const appearanceForm = document.getElementById('appearance-form');
+if (appearanceForm) {
+    appearanceForm.addEventListener('change', () => {
+        const values = new FormData(appearanceForm);
+        for (const key of ['theme','accent','density','motion']) {
+            document.documentElement.dataset[key] = values.get(key);
+        }
+    });
+}
+document.addEventListener('keydown', event => {
+    if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.repeat ||
+        event.target.closest('input,textarea,select,button,[contenteditable]')) return;
+    const key = event.key.toLowerCase();
+    if (!['o','c','n','s'].includes(key)) return;
+    const link = document.querySelector('[data-shortcut="'+key+'"]');
+    if (link) { event.preventDefault(); link.click(); }
+});

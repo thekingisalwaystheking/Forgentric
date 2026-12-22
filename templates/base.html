@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="en">
+<html lang="en" data-theme="{{ prefs.theme }}" data-accent="{{ prefs.accent }}" data-density="{{ prefs.density }}" data-motion="{{ prefs.motion }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,6 +8,7 @@
     <title>{% block title %}Dashboard{% endblock %} · DevQuest</title>
     <link rel="icon" href="{{ url_for('static', filename='icon.svg') }}" type="image/svg+xml">
     <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='appearance.css') }}">
     <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </head>
 <body>
@@ -17,12 +18,14 @@
         <a class="brand" href="{{ url_for('dashboard') }}"><span class="brand-icon">D<span>Q</span></span><span>DevQuest<small>BUILD WITH INTENT</small></span></a>
         <nav aria-label="Main navigation" class="main-nav">
             <span class="nav-label">WORKSPACE</span>
-            <a class="{{ 'active' if request.endpoint == 'dashboard' else '' }}" href="{{ url_for('dashboard') }}"><span aria-hidden="true">◈</span> Overview</a>
+            <a class="{{ 'active' if request.endpoint == 'dashboard' else '' }}" href="{{ url_for('dashboard') }}" data-shortcut="o"><span aria-hidden="true">◈</span> Overview</a>
             <a class="{{ 'active' if request.endpoint in ['projects','project_detail','project_new','project_edit'] else '' }}" href="{{ url_for('projects') }}"><span aria-hidden="true">▣</span> Projects</a>
             <a class="{{ 'active' if request.endpoint in ['tasks','task_new','task_edit'] else '' }}" href="{{ url_for('tasks') }}"><span aria-hidden="true">✓</span> All tasks</a>
             <a class="{{ 'active' if request.endpoint in ['teams','team_detail'] else '' }}" href="{{ url_for('teams') }}"><span aria-hidden="true">◎</span> Teams</a>
             <a class="{{ 'active' if request.endpoint == 'analytics' else '' }}" href="{{ url_for('analytics') }}"><span aria-hidden="true">◔</span> Analytics</a>
-            <a class="{{ 'active' if request.endpoint == 'settings' else '' }}" href="{{ url_for('settings') }}"><span aria-hidden="true">⚙</span> Settings</a>
+            <a class="{{ 'active' if request.endpoint == 'calendar_page' else '' }}" href="{{ url_for('calendar_page') }}" data-shortcut="c"><span aria-hidden="true">▦</span> Calendar</a>
+            <a class="{{ 'active' if request.endpoint == 'notifications' else '' }}" href="{{ url_for('notifications') }}" data-shortcut="n"><span aria-hidden="true">◉</span> Activity</a>
+            <a class="{{ 'active' if request.endpoint == 'settings' else '' }}" href="{{ url_for('settings') }}" data-shortcut="s"><span aria-hidden="true">⚙</span> Settings</a>
         </nav>
         <div class="sidebar-projects"><span class="nav-label">ACCESSIBLE PROJECTS</span>
         {% for item in sidebar_projects %}

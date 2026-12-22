@@ -13,6 +13,7 @@ from flask import (
     Flask, Response, abort, current_app, flash, g, jsonify, redirect, render_template,
     request, session, url_for,
 )
+from advanced import install, preferences, record
 from werkzeug.security import check_password_hash, generate_password_hash
 
 STATUSES = {"todo": "To do", "doing": "In progress", "done": "Done"}
@@ -66,6 +67,9 @@ def create_app(test_config=None):
             ).fetchone()
             if g.user is None:
                 session.clear()
+        if request.endpoint == "studio_upload":
+            request.max_content_length = 6 * 1024 * 1024
+            request.max_form_memory_size = 256 * 1024
         if request.method == "POST":
             expected = session.get("csrf", "")
             supplied = request.form.get("csrf_token", "")
@@ -101,7 +105,7 @@ def create_app(test_config=None):
             ).fetchall()
         return dict(csrf_token=session["csrf"], statuses=STATUSES,
                     priorities=PRIORITIES, sidebar_projects=sidebar_projects,
-                    today=date.today().isoformat())
+                    today=date.today().isoformat(), prefs=preferences(get_db(),g.user["id"]) if g.get("user") else {"theme":"emerald","accent":"default","density":"comfortable","motion":"system","reminder_days":7})
 
     def login_required(view):
         @wraps(view)
@@ -216,6 +220,13 @@ def create_app(test_config=None):
                     team_id = int(raw_team)
                     if team_role(team_id) not in ("owner", "editor"):
                         raise ValueError("Choose a team where you can share projects.")
+                template = request.form.get("template", "blank")
+                templates = {
+                    "blank": (), "game": ("Design gameplay loop","Prototype controls","Build first level","Playtest and polish","Prepare release"),
+                    "web": ("Define requirements","Build backend and data model","Create user interface","Test accessibility and security","Deploy"),
+                    "software": ("Define requirements","Prototype core feature","Implement features","Automated tests","Package release")
+                }
+                if template not in templates: raise ValueError("Invalid project template.")
                 with get_db() as db:
                     if project:
                         db.execute(
@@ -233,6 +244,9 @@ def create_app(test_config=None):
                             "VALUES (?,?,?,?,?,?)",
                             (g.user["id"], title, description, engine, due_date, team_id),
                         ).lastrowid
+                        for title_seed in templates[template]:
+                            db.execute("INSERT INTO milestones(project_id,title) VALUES(?,?)",(project_id,title_seed))
+                    record(db,project_id,"Project updated" if project else "Project created",title)
                 flash("Project saved.", "success")
                 return redirect(url_for("project_detail", project_id=project_id))
             except ValueError as error:
@@ -393,6 +407,7 @@ def create_app(test_config=None):
                                "core_loop=excluded.core_loop,platforms=excluded.platforms,technical_plan=excluded.technical_plan,"
                                "release_plan=excluded.release_plan,updated_at=CURRENT_TIMESTAMP",
                                (project_id, *(values[k] for k in keys)))
+                    record(db,project_id,"Design plan updated",project["title"])
                 flash("Design plan saved.", "success")
                 return redirect(url_for("project_design",project_id=project_id))
             except ValueError as error:
@@ -499,11 +514,15 @@ def create_app(test_config=None):
                             "status=?,priority=?,due_date=?,assignee_id=?,updated_at=CURRENT_TIMESTAMP WHERE id=?",
                             data + (task["id"],),
                         )
+                        if task["project_id"] != project_id:
+                            db.execute("DELETE FROM task_issue_links WHERE task_id=?",(task["id"],))
+                            record(db,task["project_id"],"Task moved",task["title"])
                     else:
                         db.execute(
                             "INSERT INTO tasks(project_id,milestone_id,title,description,status,priority,due_date,assignee_id) "
                             "VALUES (?,?,?,?,?,?,?,?)", data,
                         )
+                    record(db,project_id,"Task updated" if task else "Task created",title)
                 flash("Task saved.", "success")
                 return redirect(url_for("project_detail", project_id=project_id))
             except ValueError as error:
@@ -531,6 +550,7 @@ def create_app(test_config=None):
             abort(400, "Invalid task status.")
         with get_db() as db:
             db.execute("UPDATE tasks SET status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?", (status, task_id))
+            record(db,task["project_id"],"Task status changed",task["title"]+" → "+STATUSES[status])
         if request.accept_mimetypes.best == "application/json":
             return jsonify(ok=True, status=status)
         return redirect(url_for("project_detail", project_id=task["project_id"]))
@@ -541,6 +561,7 @@ def create_app(test_config=None):
         task = own_task(task_id)
         with get_db() as db:
             db.execute("DELETE FROM tasks WHERE id=?", (task_id,))
+            record(db,task["project_id"],"Task removed",task["title"])
         flash("Task deleted.", "success")
         return redirect(url_for("project_detail", project_id=task["project_id"]))
 
@@ -556,6 +577,7 @@ def create_app(test_config=None):
                         db.execute("UPDATE milestones SET title=?,due_date=? WHERE id=?", (title, due_date, milestone["id"]))
                     else:
                         db.execute("INSERT INTO milestones(project_id,title,due_date) VALUES (?,?,?)", (project["id"], title, due_date))
+                    record(db,project["id"],"Milestone updated" if milestone else "Milestone added",title)
                 flash("Milestone saved.", "success")
                 return redirect(url_for("project_detail", project_id=project["id"]))
             except ValueError as error:
@@ -585,6 +607,7 @@ def create_app(test_config=None):
         accessible_project(milestone["project_id"], edit=True)
         with get_db() as db:
             db.execute("DELETE FROM milestones WHERE id=?", (milestone_id,))
+            record(db,milestone["project_id"],"Milestone removed",milestone["title"])
         flash("Milestone removed. Its tasks have been kept.", "success")
         return redirect(url_for("project_detail", project_id=milestone["project_id"]))
 
@@ -635,6 +658,7 @@ def create_app(test_config=None):
                                  (name, description)).lastrowid
             db.execute("INSERT INTO team_members(team_id,user_id,role) VALUES (?,?,'owner')",
                        (team_id, g.user["id"]))
+            db.execute("INSERT INTO team_activity(team_id,actor_id,action) VALUES(?,?,?)",(team_id,g.user["id"],"Team created"))
         return redirect(url_for("team_detail", team_id=team_id))
 
     def require_team(team_id, owner=False):
@@ -660,8 +684,9 @@ def create_app(test_config=None):
             "SELECT projects.*, COUNT(tasks.id) AS task_count, COALESCE(SUM(tasks.status='done'),0) AS done_count "
             "FROM projects LEFT JOIN tasks ON tasks.project_id=projects.id WHERE projects.team_id=? "
             "GROUP BY projects.id ORDER BY projects.archived,projects.title", (team_id,)).fetchall()
+        history = db.execute("SELECT team_activity.*,users.username FROM team_activity LEFT JOIN users ON users.id=team_activity.actor_id WHERE team_id=? ORDER BY id DESC LIMIT 50",(team_id,)).fetchall()
         return render_template("team_detail.html", team=team, role=role, members=members,
-                               pending=pending, projects=projects)
+                               pending=pending, projects=projects, history=history)
 
     @app.post("/teams/<int:team_id>/invite")
     @login_required
@@ -702,6 +727,7 @@ def create_app(test_config=None):
             if action == "accept":
                 db.execute("INSERT OR IGNORE INTO team_members(team_id,user_id,role) VALUES (?,?,?)",
                            (invite["team_id"], g.user["id"], invite["role"]))
+                db.execute("INSERT INTO team_activity(team_id,actor_id,action) VALUES(?,?,?)",(invite["team_id"],g.user["id"],"Joined as "+invite["role"]))
             db.execute("DELETE FROM team_invites WHERE id=?", (invite_id,))
         flash("Invitation accepted." if action == "accept" else "Invitation declined.", "success")
         return redirect(url_for("team_detail", team_id=invite["team_id"]) if action == "accept" else url_for("teams"))
@@ -732,6 +758,7 @@ def create_app(test_config=None):
                        "(SELECT id FROM projects WHERE team_id=?)", (user_id,team_id))
             db.execute("UPDATE projects SET team_id=NULL WHERE team_id=? AND user_id=?", (team_id,user_id))
             db.execute("DELETE FROM team_members WHERE team_id=? AND user_id=?", (team_id,user_id))
+            db.execute("INSERT INTO team_activity(team_id,actor_id,action) VALUES(?,?,?)",(team_id,g.user["id"],"Left the team" if user_id==g.user["id"] else "Removed a member"))
         flash("Membership ended; the departing member's projects are private again.", "success")
         return redirect(url_for("teams") if user_id == g.user["id"] else url_for("team_detail", team_id=team_id))
 
@@ -818,6 +845,8 @@ def create_app(test_config=None):
                 due = (date.today()+timedelta(days=days)).isoformat() if days else None
                 db.execute("INSERT INTO tasks(project_id,milestone_id,title,description,status,priority,due_date) VALUES (?,?,?,?,?,?,?)", (project_id, milestone_id, title, description, status, priority, due))
         click.echo("Demo ready. Username: demo | Password: DevQuestDemo!2026")
+
+    install(app,get_db,login_required,accessible_project,editable,own_project,task_query,access_sql,access_params,valid_date,field)
 
     with app.app_context():
         g.app_database = app.config["DATABASE"]
