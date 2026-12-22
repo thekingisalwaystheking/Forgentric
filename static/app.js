@@ -121,3 +121,21 @@ document.addEventListener('keydown', event => {
     const link = document.querySelector('[data-shortcut="'+key+'"]');
     if (link) { event.preventDefault(); link.click(); }
 });
+
+// Check for team workspace changes without replacing an unsaved form.
+const workspaceUpdate = document.getElementById('workspace-update');
+if (workspaceUpdate) {
+    let currentVersion = null;
+    const checkWorkspace = async () => {
+        if (document.hidden) return;
+        try {
+            const result = await fetch(workspaceUpdate.dataset.checkUrl, {headers:{Accept:'application/json'},cache:'no-store'});
+            if (!result.ok) return;
+            const data = await result.json();
+            if (currentVersion !== null && currentVersion !== data.version) workspaceUpdate.hidden = false;
+            if (currentVersion === null) currentVersion = data.version;
+        } catch { /* Offline: retry on the next interval. */ }
+    };
+    checkWorkspace();
+    setInterval(checkWorkspace, 15000);
+}

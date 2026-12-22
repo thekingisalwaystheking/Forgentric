@@ -1,19 +1,11 @@
 {
-  "release": "DevQuest 2.1 release candidate",
+  "release": "DevQuest 3.0.0",
   "verified": {
-    "automated_tests": "31 passed locally (24 existing and 7 advanced workspace tests)",
+    "automated_tests": "35 local regression tests (31 previous plus 4 staff workspace tests)",
     "python_runtime": "3.12",
     "javascript_syntax": "app.js checked",
-    "source_desktop_smoke_test": "Passed",
-    "backup_restore": "CLI and desktop source backup/restore round trip passed, never overwrite destination",
-    "database_migration": "Original v1 migration regression passed",
-    "role_permissions": "Existing collaboration tests and new studio, comments, attachment and repository permissions passed",
-    "github_snapshot": "Mock API snapshot and refresh throttling tested; real upstream network not verified"
+    "team_features": "Membership checks, delegated managers, work reviews, time privacy, wiki version conflicts, update digest",
+    "existing_features": "Previous regression suite passed, including migration, project sharing, themes, calendar, backups, comments and attachment permissions"
   },
-  "not_verified": [
-    "Real desktop/mobile visual QA",
-    "2.1 Windows executable (CI workflow builds on main push)",
-    "Public live deployment",
-    "External security audit"
-  ]
+  "pending": ["Windows package and publish workflow", "README screenshots rendered by CI", "Real-device visual testing", "Public hosting", "Independent security audit"]
 }

@@ -14,6 +14,7 @@ from flask import (
     request, session, url_for,
 )
 from advanced import install, preferences, record
+from staff import install_staff
 from werkzeug.security import check_password_hash, generate_password_hash
 
 STATUSES = {"todo": "To do", "doing": "In progress", "done": "Done"}
@@ -100,12 +101,13 @@ def create_app(test_config=None):
         sidebar_projects = []
         if g.get("user"):
             sidebar_projects = get_db().execute(
-                "SELECT id, title FROM projects WHERE " + access_sql() + " AND archived = 0 "
-                "ORDER BY id DESC LIMIT 5", access_params()
+                "SELECT id, title FROM projects WHERE " + access_sql() + " AND archived = 0 " +
+                (" AND team_id IS NULL " if request.endpoint=="projects" and request.args.get("scope")=="personal" else "") +
+                " ORDER BY id DESC LIMIT 5", access_params()
             ).fetchall()
         return dict(csrf_token=session["csrf"], statuses=STATUSES,
                     priorities=PRIORITIES, sidebar_projects=sidebar_projects,
-                    today=date.today().isoformat(), prefs=preferences(get_db(),g.user["id"]) if g.get("user") else {"theme":"emerald","accent":"default","density":"comfortable","motion":"system","reminder_days":7})
+                    today=date.today().isoformat(), workspace_teams=my_teams() if g.get("user") else [], prefs=preferences(get_db(),g.user["id"]) if g.get("user") else {"theme":"emerald","accent":"default","density":"comfortable","motion":"system","reminder_days":7})
 
     def login_required(view):
         @wraps(view)
@@ -238,6 +240,8 @@ def create_app(test_config=None):
                         project_id = project["id"]
                         if project["team_id"] != team_id:
                             db.execute("UPDATE tasks SET assignee_id=NULL WHERE project_id=?", (project_id,))
+                            db.execute("DELETE FROM staff_reviews WHERE task_id IN (SELECT id FROM tasks WHERE project_id=?)",(project_id,))
+                            db.execute("DELETE FROM staff_time WHERE task_id IN (SELECT id FROM tasks WHERE project_id=?)",(project_id,))
                     else:
                         project_id = db.execute(
                             "INSERT INTO projects(user_id,title,description,engine,due_date,team_id) "
@@ -349,15 +353,18 @@ def create_app(test_config=None):
     def projects():
         q = request.args.get("q", "").strip()[:200]
         archived = int(request.args.get("archived") == "1")
+        scope=request.args.get("scope","all")
+        if scope not in ("all","personal"): abort(400)
+        scope_sql=" AND projects.team_id IS NULL AND projects.user_id=?" if scope=="personal" else ""
         rows = get_db().execute(
             "SELECT projects.*, COUNT(tasks.id) AS task_count, "
             "COALESCE(SUM(tasks.status='done'),0) AS done_count FROM projects "
             "LEFT JOIN tasks ON tasks.project_id=projects.id "
-            "WHERE " + access_sql() + " AND projects.archived=? AND projects.title LIKE ? "
-            "GROUP BY projects.id ORDER BY projects.id DESC",
-            access_params() + [archived, f"%{q}%"],
+            "WHERE " + access_sql() + " AND projects.archived=? AND projects.title LIKE ? " + scope_sql +
+            " GROUP BY projects.id ORDER BY projects.id DESC",
+            access_params() + [archived, f"%{q}%"] + ([g.user["id"]] if scope=="personal" else []),
         ).fetchall()
-        return render_template("projects.html", projects=rows, q=q, archived=archived)
+        return render_template("projects.html", projects=rows, q=q, archived=archived,scope=scope)
 
     @app.route("/projects/new", methods=["GET", "POST"])
     @login_required
@@ -756,6 +763,8 @@ def create_app(test_config=None):
                        "(SELECT id FROM projects WHERE team_id=? AND user_id=?)", (team_id,user_id))
             db.execute("UPDATE tasks SET assignee_id=NULL WHERE assignee_id=? AND project_id IN "
                        "(SELECT id FROM projects WHERE team_id=?)", (user_id,team_id))
+            db.execute("DELETE FROM staff_reviews WHERE task_id IN (SELECT tasks.id FROM tasks JOIN projects ON projects.id=tasks.project_id WHERE projects.team_id=? AND projects.user_id=?)",(team_id,user_id))
+            db.execute("DELETE FROM staff_time WHERE task_id IN (SELECT tasks.id FROM tasks JOIN projects ON projects.id=tasks.project_id WHERE projects.team_id=? AND projects.user_id=?)",(team_id,user_id))
             db.execute("UPDATE projects SET team_id=NULL WHERE team_id=? AND user_id=?", (team_id,user_id))
             db.execute("DELETE FROM team_members WHERE team_id=? AND user_id=?", (team_id,user_id))
             db.execute("INSERT INTO team_activity(team_id,actor_id,action) VALUES(?,?,?)",(team_id,g.user["id"],"Left the team" if user_id==g.user["id"] else "Removed a member"))
@@ -815,6 +824,7 @@ def create_app(test_config=None):
     @app.errorhandler(403)
     @app.errorhandler(404)
     @app.errorhandler(413)
+    @app.errorhandler(409)
     def error_page(error):
         return render_template("error.html", error=error), error.code
 
@@ -847,6 +857,13 @@ def create_app(test_config=None):
         click.echo("Demo ready. Username: demo | Password: DevQuestDemo!2026")
 
     install(app,get_db,login_required,accessible_project,editable,own_project,task_query,access_sql,access_params,valid_date,field)
+    def staff_field(*args):
+        try: return field(*args)
+        except ValueError as error: abort(400,str(error))
+    def staff_date(value):
+        try: return valid_date(value)
+        except ValueError as error: abort(400,str(error))
+    install_staff(app,get_db,login_required,require_team,staff_date,staff_field)
 
     with app.app_context():
         g.app_database = app.config["DATABASE"]

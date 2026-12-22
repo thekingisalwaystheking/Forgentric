@@ -133,3 +133,49 @@ CREATE TABLE IF NOT EXISTS team_activity (
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS team_activity_team ON team_activity(team_id,id);
+
+-- v3 staff workspace. Team membership remains the authoritative access boundary.
+CREATE TABLE IF NOT EXISTS departments (
+ id INTEGER PRIMARY KEY, team_id INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+ name TEXT NOT NULL COLLATE NOCASE, UNIQUE(team_id,name), UNIQUE(team_id,id)
+);
+CREATE TABLE IF NOT EXISTS staff_profiles (
+ team_id INTEGER NOT NULL, user_id INTEGER NOT NULL, department_id INTEGER,
+ title TEXT NOT NULL DEFAULT '', availability TEXT NOT NULL DEFAULT 'available',
+ manager INTEGER NOT NULL DEFAULT 0 CHECK(manager IN (0,1)),
+ PRIMARY KEY(team_id,user_id), FOREIGN KEY(team_id,user_id) REFERENCES team_members(team_id,user_id) ON DELETE CASCADE,
+ FOREIGN KEY(team_id,department_id) REFERENCES departments(team_id,id)
+);
+CREATE TABLE IF NOT EXISTS staff_posts (
+ id INTEGER PRIMARY KEY, team_id INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+ author_id INTEGER REFERENCES users(id) ON DELETE SET NULL, kind TEXT NOT NULL CHECK(kind IN ('announcement','message')),
+ body TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS staff_posts_team ON staff_posts(team_id,id);
+CREATE TABLE IF NOT EXISTS staff_wiki (
+ id INTEGER PRIMARY KEY, team_id INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+ title TEXT NOT NULL, body TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 1,
+ updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS staff_wiki_revisions (
+ id INTEGER PRIMARY KEY, page_id INTEGER NOT NULL REFERENCES staff_wiki(id) ON DELETE CASCADE,
+ revision INTEGER NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL,
+ actor_id INTEGER REFERENCES users(id) ON DELETE SET NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ UNIQUE(page_id,revision)
+);
+CREATE TABLE IF NOT EXISTS staff_reviews (
+ id INTEGER PRIMARY KEY, team_id INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+ task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+ author_id INTEGER REFERENCES users(id) ON DELETE SET NULL, note TEXT NOT NULL,
+ status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','changes')),
+ reviewer_id INTEGER REFERENCES users(id) ON DELETE SET NULL, feedback TEXT NOT NULL DEFAULT '',
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS staff_time (
+ id INTEGER PRIMARY KEY, team_id INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+ task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+ user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ day TEXT NOT NULL, minutes INTEGER NOT NULL CHECK(minutes BETWEEN 1 AND 1440), note TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS staff_reviews_team ON staff_reviews(team_id,task_id,id);
+CREATE INDEX IF NOT EXISTS staff_time_team ON staff_time(team_id,user_id,day);

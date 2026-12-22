@@ -22,3 +22,13 @@ An open-source self-hostable development workspace for solo developers and small
 - [ ] External security review, permanent tagged release, and user feedback
 
 Do not manufacture usage metrics or claim production readiness before validation.
+
+## 3.0 organization workspace
+- [x] Staff workspaces, departments, custom titles and delegated hub managers
+- [x] Individual assignments, availability and workload counts
+- [x] Announcements and team discussion
+- [x] Submission reviews, manual time logs, wiki revision history
+- [x] Periodic workspace update detection; refresh prompt
+- [ ] Full real-time collaboration, organization-wide configurable permission matrix
+- [ ] MFA and account recovery, private GitHub OAuth integration
+- [ ] Public hosting and independent security review

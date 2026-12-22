@@ -1,26 +1,85 @@
+<div align="center">
+
 # DevQuest
 
-**From a spark to ship.** A self-hostable game-development planner for solo developers and indie teams.
+**From a spark to ship.**
 
-DevQuest helps turn a game idea into a design plan, milestones, actionable tasks and release progress. It began as Manan Yadav's CS50 final project and has been extended into a collaborative project workspace. It retains the original Python/Flask, SQLite and JavaScript architecture; no paid AI service or cloud subscription is required.
+An open-source, self-hostable workspace for game developers, software teams, and independent creators.
 
-## What you can do
+[![MIT License](https://img.shields.io/badge/license-MIT-78eed2)](LICENSE)
+[![Windows release](https://img.shields.io/github/v/release/thekingisalwaystheking/devquest?label=Windows%20release)](https://github.com/thekingisalwaystheking/devquest/releases)
+[![Tests](https://github.com/thekingisalwaystheking/devquest/actions/workflows/ci.yml/badge.svg)](https://github.com/thekingisalwaystheking/devquest/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/Python-3.12-blue)](https://www.python.org/)
 
-- Create an account, sign in and maintain private project workspaces.
-- Create projects for Roblox, Unreal, Unity, web or other engines.
-- Write game vision, core gameplay loop, platforms, technical plan and release acceptance criteria.
-- Build a Kanban board with priorities, deadlines, milestones and drag-and-drop task movement (or the accessible Move menu).
-- Create teams and invite existing accounts by username. Invitees accept or decline before receiving access. Share a project with a selected team and assign tasks to editors.
-- See completion, overdue work, assignments and project analytics. Switch between grid and list layouts in the dashboard.
-- Search, filter, archive and export accessible tasks as CSV.
-- Explore DevQuest in a cinematic, scroll-based public website with an interactive example board. The example is clearly marked and does not write to a user's account.
-- Change account password inside Settings.
+[Download Windows](https://github.com/thekingisalwaystheking/devquest/releases) · [Features](#what-you-can-build) · [Quick start](#quick-start) · [Roadmap](ROADMAP.md)
+
+</div>
+
+![DevQuest interactive product homepage](docs/screenshots/homepage.png)
+
+DevQuest began as Manan Yadav's CS50 final project. It grew into a collaborative developer workspace that combines project planning, game design, team management, and release preparation in one application. It retains the original Python, Flask, SQLite and JavaScript architecture and does not require a paid AI API or subscription.
+
+## What you can build
+
+| Plan | Build | Collaborate |
+| --- | --- | --- |
+| Game design documents | Kanban tasks and milestones | Teams with invitations & roles |
+| Project templates | Developer Studio (assets, bugs, mechanics, levels, releases) | Staff departments and custom titles |
+| Calendar and roadmap | Public GitHub snapshots and issue links | Announcements, feedback and discussions |
+| Personal appearance | Attachments and task comments | Review approvals and wiki history |
+| Deadline reminders | Source backups and CSV export | Manual time logs and workload |
+
+![Dashboard with example development projects](docs/screenshots/dashboard.png)
+
+## One workspace for a whole studio
+
+Use the sidebar workspace switcher to open personal projects or any accepted staff workspace. Create a team and invite registered users. Team members see shared projects, but never receive access to unrelated private projects. Inside **Teams → Open staff workspace**, members can manage their own assignments and availability; view organization-wide announcements and team discussion; read the wiki; and submit assigned work for review. Managers see workload counts and manual time logs, organize departments and review submissions. Team owners can grant hub management to editors without changing the underlying project-sharing permissions.
+
+![Organization staff dashboard](docs/screenshots/staff.png)
+
+| Role | Access |
+| --- | --- |
+| Project owner | Project metadata, deletion, sharing and project content |
+| Team owner | Invitations, membership, projects they can access, and staff management |
+| Hub manager | Delegated editor: staff profiles, departments, announcements, reviews |
+| Editor | Edit shared project content and wiki, log own assigned work, submit reviews |
+| Viewer | Read shared project content and wiki; participate in team conversation and set own availability |
+
+The hub checks current team membership on every request. Removing a member revokes access. New workspace changes are detected by periodic polling; the page prompts users to refresh instead of overwriting unsaved work. This is not a WebSocket-based collaboration service.
+
+## Make it yours
+
+Emerald (original), Light, Midnight, Obsidian and System themes; accent presets, compact or comfortable density, reduced-motion preference, and deadline reminder windows. Preferences are saved per account.
+
+![Light appearance](docs/screenshots/light-theme.png)
+
+<details>
+<summary>Mobile homepage</summary>
+
+<img src="docs/screenshots/mobile.png" width="350" alt="DevQuest homepage on a narrow phone viewport">
+
+</details>
+
+Screenshots are captured from the actual application with a disposable fictional demo database by [the screenshot script](scripts/capture_readme.py); no production information is included.
 
 ## Quick start
 
-Requirements: Python 3.12 recommended.
+### Windows desktop
+
+1. Go to [Releases](https://github.com/thekingisalwaystheking/devquest/releases) and download the versioned Windows x64 executable and SHA256SUMS.txt.
+2. Verify the file checksum with PowerShell: `Get-FileHash .\DevQuest-3.0.0-Windows-x64.exe -Algorithm SHA256`.
+3. Run the executable, which starts a loopback-only server and opens DevQuest in your browser.
+4. Create your account. Data is stored separately under `%LOCALAPPDATA%\DevQuest`.
+
+The executable is unsigned and may trigger a Windows reputation warning. Verify the source and checksum rather than disabling security protections. Closing the terminal stops the server.
+
+### Run from source
+
+Python 3.12 recommended.
 
 ```sh
+git clone https://github.com/thekingisalwaystheking/devquest.git
+cd devquest
 python -m venv .venv
 # Windows: .venv\Scripts\Activate.ps1
 # macOS/Linux: source .venv/bin/activate
@@ -28,96 +87,68 @@ python -m pip install -r requirements.txt
 flask --app app run
 ```
 
-Open the local address displayed in your terminal (typically http://127.0.0.1:5000).
-In GitHub Codespaces, open the forwarded port in the Ports tab. Keep it private for development.
+Open the address printed in the terminal, normally http://127.0.0.1:5000. In Codespaces open the forwarded port from **Ports**; keep it private for development.
 
-Register an account to get started. For a **local-only demonstration**, seed a separate demo account with `flask --app app seed-demo`. Do not create the known-password demo account in a public deployment. Refer to `START_HERE.md`.
+For a local demonstration only, run `flask --app app seed-demo`. Never seed the known-password demonstration account on a public server. Refer to [START_HERE.md](START_HERE.md).
 
-## Collaboration model
+## Architecture
 
-Projects are private by default. A project owner controls its metadata, sharing and deletion.
-
-| Role | Permissions |
-| --- | --- |
-| Project owner | Read and edit the project; choose sharing; delete; manage tasks, design plans and milestones |
-| Team owner | Invite or remove members; dissolve team; edit shared project content |
-| Team editor | Create and edit tasks, milestones and design plans in shared projects |
-| Team viewer | Read accessible project boards and design plans; export accessible tasks |
-
-A team member does not receive access to another person's private projects. Tasks cannot be moved across different sharing audiences. Changing the project workspace clears assignments. When a member leaves or is removed, their own shared projects become private and related assignments are cleared. A dissolved team leaves project owners' work intact.
-
-All teammates must use accounts on the **same DevQuest server and database**. A local Windows executable runs an isolated server on the user's computer; it does not synchronise separate computers or provide an internet collaboration service. Refresh the board to see the latest saved changes.
-
-## Windows desktop build
-
-Source users can launch a desktop-style experience from the terminal:
-
-```sh
-python desktop.py
+```text
+Browser UI (Jinja templates, CSS, JavaScript)
+                  |
+           Flask application
+    +-------------+-------------+
+    | Projects    | Staff hub   |
+    | Studio      | Permissions |
+    | Calendar    | Discussions |
+    +-------------+-------------+
+                  |
+           SQLite database
 ```
 
-The launcher runs a Waitress server bound to loopback and opens the default browser. Windows data persists in `%LOCALAPPDATA%\DevQuest`, separately from the executable; close the launcher to stop the server.
+- [app.py](app.py): application factory, auth, access checks, projects and teams.
+- [advanced.py](advanced.py): appearance, studio, calendar, attachments, GitHub, backups.
+- [staff.py](staff.py): staff profiles, team communications, approvals, wiki and time entries.
+- [schema.sql](schema.sql): additive SQLite schema.
+- [desktop.py](desktop.py): local Waitress launcher; [build_windows.ps1](build_windows.ps1) packages it with PyInstaller.
+- [tests](tests/): cross-platform regression tests.
 
-On Windows, run `./build_windows.ps1` in PowerShell after installing Python. The build runs tests and packages `DevQuest.exe` into `dist/` using PyInstaller. The Windows CI workflow can also build the binary and a SHA-256 checksum on demand; tagging a version creates a draft GitHub release after successful build validation. A Windows build must actually pass CI before being distributed. An unsigned build may trigger a Windows reputation warning; users should verify the source and checksum instead of disabling security protections.
+## Deployment and data safety
 
-## System architecture
-
-- `app.py`: Flask application factory, validation, account and team authorisation, query logic and CSV export.
-- `schema.sql`: SQLite schema and collaboration/design-plan tables. Additive startup migrations preserve existing projects and tasks.
-- `templates/`: Jinja templates for public pages, account forms and private workspace.
-- `static/`: Responsive CSS, original JavaScript interactions and scroll-driven product story.
-- `desktop.py`: Loopback-only local launcher (Waitress).
-- `tests/`: Automated application, security, role and migration tests.
-- `.github/workflows/`: Cross-platform tests and Windows application packaging.
-
-The application uses session cookies, salted password hashes, CSRF tokens on POST requests, parameterised SQL, HTML escaping, account/team access checks, and formula-prefix neutralisation in CSV output. This is not a completed external security audit.
-
-## Deploying for a team
-
-Use a persistent writable data directory and a strong private secret, terminate HTTPS at a trusted reverse proxy, set `DEVQUEST_HTTPS=1` and `DEVQUEST_TRUSTED_HOSTS` to your hostname, and start a production WSGI server such as Waitress:
+All teammates must use accounts on the **same server and database**. Separate local executables do not sync over the internet. A shared deployment requires persistent storage, HTTPS, strong server secrets, trusted hosts and restricted access. See [SECURITY.md](SECURITY.md). Example production WSGI command behind an HTTPS reverse proxy:
 
 ```sh
 waitress-serve --host 127.0.0.1 --port 8080 --call app:create_app
 ```
 
-Set `DEVQUEST_DATA_DIR` to an absolute persistent directory and `SECRET_KEY` as an environment secret. Back up the SQLite file before upgrading and never publish it, private keys or `.env` files. Do not enable debug mode or create the demo account on production. Restrict the server to trusted users until rate limiting, password reset, email verification, external security review and operational backup/restore are implemented. DevQuest is an early-stage self-hostable project, not a managed SaaS service.
+Set DEVQUEST_DATA_DIR to an absolute persistent directory, SECRET_KEY as a secret, DEVQUEST_HTTPS=1 and DEVQUEST_TRUSTED_HOSTS to the allowed hostname. Do not use debug mode, publish databases or seed demo credentials on public deployments. This software is an early-stage self-hosted tool, not a managed or externally audited SaaS service.
 
-## Tests
+### Backup and restoration
+
+Only trusted server operators should handle full database backups (which include users, password hashes and attachments). Keep files private and outside the repository. Commands never overwrite an existing destination.
+
+```sh
+flask --app app backup-db /path/to/backup.sqlite
+flask --app app restore-db /path/to/restored-source.sqlite /path/to/restored.sqlite
+```
+
+Desktop: `DevQuest.exe --backup backup.sqlite`, `DevQuest.exe --restore backup.sqlite restored.sqlite`. Stop the application before replacing the live database with a validated restored copy and retain its original database and secret.
+
+## Scope and limitations
+
+Public GitHub integration provides manual, read-only snapshots and issue links. It does not provide private repository OAuth, write-back or webhook sync. Reminders are in-app, not email/push. Attachments are forced downloads, limited to allowed extensions, 5 MB per file and 50 MB per project; they are not malware-scanned. Staff time logs are manual entries, not surveillance. Wiki revisions can be viewed and restored by saving copied content as a new revision. Approval decisions do not automatically change task status. MFA, public internet deployment, and external security review remain future work.
+
+## Testing & contributing
 
 ```sh
 python -m unittest discover -s tests -v
 python desktop.py --self-test
 ```
 
-Coverage includes registration/login, ownership, CSRF, cross-account access prevention, shared projects, team invitation acceptance, editor/viewer roles, revocation, assignment validation, schema migration, project/task CRUD, milestone relationships, search, export and account settings.
+GitHub Actions tests on Windows and Linux, builds the versioned Windows executable, captures actual product screenshots, and publishes a release once per requested version after the build passes. New builds do not overwrite old releases.
 
-## Roadmap and contributing
-
-See [ROADMAP.md](ROADMAP.md) and [CONTRIBUTING.md](CONTRIBUTING.md). Report security issues privately (see [SECURITY.md](SECURITY.md)).
+See [CONTRIBUTING.md](CONTRIBUTING.md), [ROADMAP.md](ROADMAP.md), [SECURITY.md](SECURITY.md) and [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
 ## License
 
-MIT — see [LICENSE](LICENSE). Original project by Manan Yadav. AI-assisted development was used for the upgrade and testing.
-
-## DevQuest 2.1 — Developer workspace
-
-- **Settings → Appearance:** Emerald (original), Light, Midnight, Obsidian and system themes; accent presets, comfortable/compact density, reduced motion, and deadline reminder window. Preferences persist per account.
-- **Calendar:** month view and chronological development roadmap based on project, task, milestone and studio due dates.
-- **Activity:** in-app reminders, pending invites and accessible project history. Activity is recorded for new changes; earlier events are not reconstructed. No email or background push service is included.
-- **Developer studio:** editable records for assets, bugs, levels, playtests, mechanics, documents and releases, including details, due dates and status. This is a planning tracker, not a game engine, binary asset editor or automated release publisher.
-- **Discussion:** task comments with existing editor/viewer permissions, and explicit links to GitHub issues.
-- **Attachments:** workspace-authorized downloads, limited file extensions, 5 MB per file and 50 MB per project. Files are stored in SQLite and forced to download; they are not scanned for malware. Treat files from other users as untrusted.
-- **GitHub:** link an owner/repository public repository from Studio; refresh to retrieve a small read-only snapshot of recent commits, open issues, PRs, contributors and releases. No access token, private repository access, write-back or automatic synchronization. Requires outbound HTTPS and is subject to GitHub's public API limits. Failed refreshes preserve the prior snapshot; refreshes are throttled to five minutes. See [GitHub REST API](https://docs.github.com/en/rest).
-- **Templates:** blank, game, web app and software project templates seed editable milestones.
-- **Shortcuts:** Alt+O overview, Alt+C calendar, Alt+N activity, Alt+S settings (browser/OS shortcuts may take precedence).
-
-### Full database backup and recovery
-
-Only a trusted server operator may access a full SQLite backup (it contains all users, password hashes, attachments and project data). Store these files outside the repository and never share or upload them publicly. Source commands:
-
-```sh
-flask --app app backup-db /path/to/backup.sqlite
-flask --app app restore-db /path/to/backup.sqlite /path/to/restored.sqlite
-```
-
-Windows desktop (PowerShell): `./DevQuest.exe --backup backup.sqlite` and `./DevQuest.exe --restore backup.sqlite restored.sqlite`. The restore validates SQLite integrity and creates a new file; it never overwrites the live database. Stop the application, keep a copy of the live database and its local secret, then replace the live database with the validated restored file before restarting. Test recovery with a disposable instance first. SQLite's online backup API creates a consistent copy while the source is running.
+MIT — [LICENSE](LICENSE). Original project by **Manan Yadav**. AI-assisted development was used for the upgrade and testing.
