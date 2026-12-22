@@ -1,177 +1,100 @@
 # DevQuest
 
+**From a spark to ship.** A self-hostable game-development planner for solo developers and indie teams.
 
-## Description
+DevQuest helps turn a game idea into a design plan, milestones, actionable tasks and release progress. It began as Manan Yadav's CS50 final project and has been extended into a collaborative project workspace. It retains the original Python/Flask, SQLite and JavaScript architecture; no paid AI service or cloud subscription is required.
 
-DevQuest is a personal game-development planner built with Python, Flask, SQLite, HTML, CSS and JavaScript. It gives developers a place to turn large game ideas into smaller projects, milestones and tasks. The application organises information entered by the user and provides a structured workspace for managing development progress.
+## What you can do
 
-The main dashboard provides an overview of the user's active projects. It displays project counts, open and completed tasks, tasks currently in progress and overall completion percentages. Project cards contain descriptions, target dates and progress bars. Upcoming deadlines and recently added tasks help users identify what needs attention.
+- Create an account, sign in and maintain private project workspaces.
+- Create projects for Roblox, Unreal, Unity, web or other engines.
+- Write game vision, core gameplay loop, platforms, technical plan and release acceptance criteria.
+- Build a Kanban board with priorities, deadlines, milestones and drag-and-drop task movement (or the accessible Move menu).
+- Create teams and invite existing accounts by username. Invitees accept or decline before receiving access. Share a project with a selected team and assign tasks to editors.
+- See completion, overdue work, assignments and project analytics. Switch between grid and list layouts in the dashboard.
+- Search, filter, archive and export accessible tasks as CSV.
+- Explore DevQuest in a cinematic, scroll-based public website with an interactive example board. The example is clearly marked and does not write to a user's account.
+- Change account password inside Settings.
 
-Each project has a task board with three columns: To Do, In Progress and Done. Task cards display their title, description, priority, due date and milestone. Users can move tasks between columns using drag-and-drop functionality, a status menu or the Move button.
+## Quick start
 
-Tasks can be created, edited, moved between projects and deleted. Each task can have a description, status, priority, optional deadline and optional milestone. Milestones help divide larger projects into smaller development goals and make it easier to track progress.
+Requirements: Python 3.12 recommended.
 
-The All Tasks page provides search and filtering options for projects, statuses and priorities. Users can also export tasks as CSV files, either for an individual project or for their complete workspace.
-
-DevQuest uses account-based access to keep each user's projects and tasks separate. Passwords are stored as hashes, and application routes check ownership before allowing access to project information or making changes.
-
-## Features
-
-* User registration and login.
-* Personal project dashboard.
-* Project creation and editing.
-* Project archiving.
-* Task management with To Do, In Progress and Done statuses.
-* Task priorities and deadlines.
-* Project milestones.
-* Drag-and-drop task movement.
-* Search and filtering.
-* CSV export.
-* Password hashing.
-* Account-level data protection.
-* CSRF protection for POST requests.
-* Responsive interface.
-
-## Technology Stack
-
-* **Python** — Application logic.
-* **Flask** — Web application framework.
-* **SQLite** — Database.
-* **HTML** — Page structure.
-* **CSS** — Styling and responsive layout.
-* **JavaScript** — Interactive functionality.
-* **Jinja** — Server-side HTML templates.
-* **Werkzeug** — Password hashing and Flask utilities.
-
-## Project Structure
-
-```text
-project/
-│
-├── app.py
-├── schema.sql
-├── requirements.txt
-├── README.md
-├── DEMO\_GUIDE.md
-├── START\_HERE.md
-├── VERIFICATION.json
-├── .gitignore
-│
-├── static/
-│   ├── app.js
-│   ├── styles.css
-│   └── icon.svg
-│
-├── templates/
-│   ├── \_project\_cards.html
-│   ├── auth.html
-│   ├── base.html
-│   ├── board.html
-│   ├── dashboard.html
-│   ├── error.html
-│   ├── milestone\_form.html
-│   ├── project\_form.html
-│   ├── projects.html
-│   ├── task\_form.html
-│   └── tasks.html
-│
-└── tests/
-    └── test\_app.py
-```
-
-## Important Files
-
-* **app.py:** Contains the Flask application, routes, authentication, validation and application logic.
-* **schema.sql:** Defines the SQLite database tables and relationships.
-* **requirements.txt:** Lists the Python dependencies required to run the application.
-* **app.js:** Handles interactive features such as drag-and-drop task movement and other interface interactions.
-* **styles.css:** Contains the application's styling, layout and responsive design.
-* **icon.svg:** Provides the application's icon.
-* **templates/:** Contains the HTML templates used to display the different pages.
-* **tests/test\_app.py:** Contains automated tests for the application's functionality and security.
-
-## Installation and Setup
-
-Open the project directory in your development environment and install the required dependencies:
-
-```bash
+```sh
+python -m venv .venv
+# Windows: .venv\Scripts\Activate.ps1
+# macOS/Linux: source .venv/bin/activate
 python -m pip install -r requirements.txt
-```
-
-## Running the Application
-
-Start the Flask development server:
-
-```bash
 flask --app app run
 ```
 
-Open the local development address displayed in the terminal. In GitHub Codespaces, you can also access the application through the Ports tab using port 5000.
+Open the local address displayed in your terminal (typically http://127.0.0.1:5000).
+In GitHub Codespaces, open the forwarded port in the Ports tab. Keep it private for development.
 
-## Demo Account
+Register an account to get started. For a **local-only demonstration**, seed a separate demo account with `flask --app app seed-demo`. Do not create the known-password demo account in a public deployment. Refer to `START_HERE.md`.
 
-DevQuest includes an optional demo-data command:
+## Collaboration model
 
-```bash
-flask --app app seed-demo
+Projects are private by default. A project owner controls its metadata, sharing and deletion.
+
+| Role | Permissions |
+| --- | --- |
+| Project owner | Read and edit the project; choose sharing; delete; manage tasks, design plans and milestones |
+| Team owner | Invite or remove members; dissolve team; edit shared project content |
+| Team editor | Create and edit tasks, milestones and design plans in shared projects |
+| Team viewer | Read accessible project boards and design plans; export accessible tasks |
+
+A team member does not receive access to another person's private projects. Tasks cannot be moved across different sharing audiences. Changing the project workspace clears assignments. When a member leaves or is removed, their own shared projects become private and related assignments are cleared. A dissolved team leaves project owners' work intact.
+
+All teammates must use accounts on the **same DevQuest server and database**. A local Windows executable runs an isolated server on the user's computer; it does not synchronise separate computers or provide an internet collaboration service. Refresh the board to see the latest saved changes.
+
+## Windows desktop build
+
+Source users can launch a desktop-style experience from the terminal:
+
+```sh
+python desktop.py
 ```
 
-Alternatively, users can register a new account and create their own projects and tasks.
+The launcher runs a Waitress server bound to loopback and opens the default browser. Windows data persists in `%LOCALAPPDATA%\DevQuest`, separately from the executable; close the launcher to stop the server.
 
-## Database
+On Windows, run `./build_windows.ps1` in PowerShell after installing Python. The build runs tests and packages `DevQuest.exe` into `dist/` using PyInstaller. The Windows CI workflow can also build the binary and a SHA-256 checksum on demand; tagging a version creates a draft GitHub release after successful build validation. A Windows build must actually pass CI before being distributed. An unsigned build may trigger a Windows reputation warning; users should verify the source and checksum instead of disabling security protections.
 
-DevQuest uses SQLite to store application data.
+## System architecture
 
-The database contains four main tables:
+- `app.py`: Flask application factory, validation, account and team authorisation, query logic and CSV export.
+- `schema.sql`: SQLite schema and collaboration/design-plan tables. Additive startup migrations preserve existing projects and tasks.
+- `templates/`: Jinja templates for public pages, account forms and private workspace.
+- `static/`: Responsive CSS, original JavaScript interactions and scroll-driven product story.
+- `desktop.py`: Loopback-only local launcher (Waitress).
+- `tests/`: Automated application, security, role and migration tests.
+- `.github/workflows/`: Cross-platform tests and Windows application packaging.
 
-* **Users:** Stores account information and password hashes.
-* **Projects:** Stores each user's projects and their details.
-* **Milestones:** Stores development milestones associated with projects.
-* **Tasks:** Stores individual tasks, their status, priority and deadlines.
+The application uses session cookies, salted password hashes, CSRF tokens on POST requests, parameterised SQL, HTML escaping, account/team access checks, and formula-prefix neutralisation in CSV output. This is not a completed external security audit.
 
-Foreign keys and ownership checks help maintain relationships between records and keep users' data separate.
+## Deploying for a team
 
-## Testing
+Use a persistent writable data directory and a strong private secret, terminate HTTPS at a trusted reverse proxy, set `DEVQUEST_HTTPS=1` and `DEVQUEST_TRUSTED_HOSTS` to your hostname, and start a production WSGI server such as Waitress:
 
-Run the automated tests using:
+```sh
+waitress-serve --host 127.0.0.1 --port 8080 --call app:create_app
+```
 
-```bash
+Set `DEVQUEST_DATA_DIR` to an absolute persistent directory and `SECRET_KEY` as an environment secret. Back up the SQLite file before upgrading and never publish it, private keys or `.env` files. Do not enable debug mode or create the demo account on production. Restrict the server to trusted users until rate limiting, password reset, email verification, external security review and operational backup/restore are implemented. DevQuest is an early-stage self-hostable project, not a managed SaaS service.
+
+## Tests
+
+```sh
 python -m unittest discover -s tests -v
+python desktop.py --self-test
 ```
 
-The test suite covers authentication, duplicate usernames, CSRF protection, account isolation, task and milestone relationships, validation, filtering, archiving, CSV output, persistence and deletion behaviour.
+Coverage includes registration/login, ownership, CSRF, cross-account access prevention, shared projects, team invitation acceptance, editor/viewer roles, revocation, assignment validation, schema migration, project/task CRUD, milestone relationships, search, export and account settings.
 
-The test suite was previously executed successfully, with all 14 tests passing.
+## Roadmap and contributing
 
-## Security
+See [ROADMAP.md](ROADMAP.md) and [CONTRIBUTING.md](CONTRIBUTING.md). Report security issues privately (see [SECURITY.md](SECURITY.md)).
 
-DevQuest includes several security measures:
+## License
 
-* Passwords are stored as hashes rather than plain text.
-* Usernames are checked for case-insensitive uniqueness.
-* Project and task routes verify ownership.
-* CSRF tokens are required for POST requests.
-* Destructive operations use POST requests.
-* SQL queries use parameter binding.
-* Jinja templates provide HTML escaping.
-* CSV exports neutralise common spreadsheet formula prefixes.
-
-The application is designed for local development and demonstration.
-
-
-
-## Future Improvements
-
-Possible future improvements include:
-
-* Shared project workspaces.
-* Team collaboration.
-* Email verification and account recovery.
-* Production deployment.
-* Additional project analytics.
-* More customisable dashboard layouts.
-
-\---
-
-**DevQuest — Plan. Build. Track. Achieve.**
-
+MIT — see [LICENSE](LICENSE). Original project by Manan Yadav. AI-assisted development was used for the upgrade and testing.

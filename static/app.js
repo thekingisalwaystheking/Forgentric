@@ -24,7 +24,7 @@ const board = document.querySelector(".board");
 if (board) {
     let dragged = null;
     let saving = false;
-    board.querySelectorAll(".task-card").forEach((card) => {
+    board.querySelectorAll(".task-card[draggable=true]").forEach((card) => {
         card.addEventListener("dragstart", (event) => {
             if (saving) { event.preventDefault(); return; }
             dragged = card;
@@ -71,4 +71,34 @@ if (board) {
             }
         });
     });
+}
+
+const assigneeSelect = document.querySelector("#task-assignee");
+if (projectSelect && assigneeSelect) {
+    const updateAssignees = () => {
+        for (const option of assigneeSelect.options) {
+            if (!option.value) continue;
+            option.hidden = option.dataset.project !== projectSelect.value;
+            option.disabled = option.hidden;
+            if (option.hidden && option.selected) option.selected = false;
+        }
+        if (assigneeSelect.selectedIndex < 0) assigneeSelect.value = "";
+    };
+    projectSelect.addEventListener("change", updateAssignees);
+    updateAssignees();
+}
+
+// Keep the project atlas layout preference on this browser only.
+const layouts = document.querySelectorAll("[data-layout]");
+const atlas = document.getElementById("dashboard-project-grid");
+if (layouts.length && atlas) {
+    function applyLayout(layout) {
+        atlas.classList.toggle("list-layout", layout === "list");
+        layouts.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.layout === layout)));
+    }
+    try { applyLayout(localStorage.getItem("devquest-layout") === "list" ? "list" : "grid"); } catch { applyLayout("grid"); }
+    layouts.forEach(button => button.addEventListener("click", () => {
+        applyLayout(button.dataset.layout);
+        try { localStorage.setItem("devquest-layout", button.dataset.layout); } catch {}
+    }));
 }

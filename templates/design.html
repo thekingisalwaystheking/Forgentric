@@ -1,0 +1,18 @@
+{% extends 'base.html' %}{% block title %}Design plan · {{ project.title }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('project_detail',project_id=project.id) }}">← Project board</a>
+<div class="page-heading"><div><p class="eyebrow">{{ project.title }}</p><h1>Game design plan<span>.</span></h1><p class="muted">Keep design decisions and release requirements with the work.</p></div>{% if not can_edit %}<span class="team-role viewer">View only</span>{% endif %}</div>
+<form class="panel stack-form form-panel design-form" method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+{% for key,label,hint,placeholder in [
+('pitch','Game vision','Describe the experience and audience.','What is the player fantasy?'),
+('core_loop','Core gameplay loop','Explain the repeatable player actions and feedback.','Explore → collect → upgrade → unlock…'),
+('platforms','Target platforms','Separate multiple platforms with commas.','Roblox, Windows, Android…'),
+('technical_plan','Technical plan','Engine, systems, assets, performance and dependencies.','How will the game be built?'),
+('release_plan','Release and acceptance criteria','Describe what must be true before a build is ready.','First playable, QA checks, release tasks…')
+] %}
+<label>{{ label }}<small class="muted">{{ hint }}</small>{% if key=='platforms' %}<input name="{{ key }}" maxlength="200" value="{{ values.get(key,'') }}" placeholder="{{ placeholder }}" {{ 'readonly' if not can_edit else '' }}>{% else %}<textarea name="{{ key }}" maxlength="5000" rows="5" placeholder="{{ placeholder }}" {{ 'readonly' if not can_edit else '' }}>{{ values.get(key,'') }}</textarea>{% endif %}</label>
+{% endfor %}
+{% if can_edit %}<button class="button primary">Save design plan ↗</button>{% endif %}
+</form>
+{% endblock %}

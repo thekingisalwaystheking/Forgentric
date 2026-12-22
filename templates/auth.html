@@ -1,22 +1,28 @@
-{% extends 'base.html' %}
-{% block title %}{{ 'Create account' if register else 'Sign in' }}{% endblock %}
+{% extends 'public_base.html' %}
+{% block title %}{{ 'Create account' if register else 'Log in' }} · DevQuest{% endblock %}
+{% block body_class %}auth-page{% endblock %}
 {% block content %}
-<div class="auth-layout">
-    <section class="auth-story"><a href="{{ url_for('login') }}" class="brand"><span class="brand-icon">D<span>Q</span></span>DevQuest</a>
-        <div><p class="eyebrow">FOR THE WORLDS YOU WANT TO BUILD</p><h1>Big ideas.<br>One clear<br><em>next step.</em></h1><p class="intro">Turn game concepts into projects, milestones and work you can actually finish.</p></div>
-        <div class="auth-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="art-card"><span>FIRST PLAYABLE</span><strong>Make it happen.</strong><div class="progress-track"><i style="width:68%"></i></div><small>One task closer.</small></div><span class="floating-spark">✦</span></div>
-        <span class="muted small">A personal workspace for game makers.</span>
-    </section>
-    <section class="auth-form-wrap"><div class="auth-form"><span class="badge">{{ 'YOUR NEXT CHAPTER' if register else 'WELCOME BACK' }}</span><h2>{{ 'Create your workspace' if register else 'Pick up where you left off.' }}</h2><p class="muted">{{ 'Keep your projects and progress in one place.' if register else 'Sign in to see what is next for your projects.' }}</p>
-    <form method="post" class="stack-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-        <label>Username<input name="username" value="{{ request.form.get('username','') }}" autocomplete="username" required maxlength="30" {% if register %}minlength="3" pattern="[A-Za-z0-9_-]+"{% endif %} autofocus></label>
-        {% if register %}<small class="field-hint">3–30 letters, numbers, underscores or hyphens.</small>{% endif %}
-        <label>Password<input type="password" name="password" autocomplete="{{ 'new-password' if register else 'current-password' }}" required {% if register %}minlength="8" maxlength="200"{% endif %}></label>
-        {% if register %}<label>Confirm password<input type="password" name="confirmation" autocomplete="new-password" required minlength="8" maxlength="200"></label>{% endif %}
-        <button class="button primary wide">{{ 'Create account' if register else 'Sign in' }} <span aria-hidden="true">↗</span></button>
+<section class="auth-shell">
+  <div class="auth-editorial">
+    <div class="auth-grid-pattern"></div>
+    <p class="section-kicker">Your game starts here</p>
+    <h1>Big ideas.<br>Clear steps.<br><em>Real progress.</em></h1>
+    <p>A workspace built to take your next game from idea to release.</p>
+    <div class="auth-mini"><div><span class="doing-dot"></span> Cultivation World <small>EXAMPLE PROJECT</small></div><strong>First playable</strong><span class="auth-mini-track"><i></i></span><small>8 of 12 tasks complete</small></div>
+  </div>
+  <div class="auth-content"><a class="back-home" href="{{ url_for('about') }}">← Back to DevQuest</a>
+    <h2>{{ 'Create your account' if register else 'Welcome back.' }}</h2>
+    <p>{{ 'Set up your personal workspace. Share projects when you are ready.' if register else 'Sign in to your DevQuest workspace.' }}</p>
+    <form method="post" class="auth-fields">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label for="username">Username</label><input id="username" name="username" value="{{ request.form.get('username','') }}" autocomplete="username" placeholder="Your username" required maxlength="30" {% if register %}minlength="3" pattern="[A-Za-z0-9_\-]+" aria-describedby="username-hint"{% endif %}>
+      {% if register %}<small id="username-hint">3–30 letters, numbers, underscores or hyphens.</small>{% endif %}
+      <label for="password">Password</label><div class="password-field"><input id="password" type="password" name="password" autocomplete="{{ 'new-password' if register else 'current-password' }}" required {% if register %}minlength="8" maxlength="200" aria-describedby="password-hint"{% endif %} placeholder="{{ 'At least 8 characters' if register else 'Your password' }}"><button type="button" class="password-toggle" data-password-target="password" aria-label="Show password" aria-pressed="false">Show</button></div>
+      {% if register %}<small id="password-hint">Use 8–200 characters.</small><label for="confirmation">Confirm password</label><input id="confirmation" type="password" name="confirmation" autocomplete="new-password" required minlength="8" maxlength="200" placeholder="Repeat password">{% endif %}
+      <button type="submit" class="m-button primary">{{ 'Create account' if register else 'Log in' }} <span>↗</span></button>
     </form>
-    <p class="auth-switch">{% if register %}Already have an account? <a href="{{ url_for('login') }}">Sign in</a>{% else %}New here? <a href="{{ url_for('register') }}">Create an account</a>{% endif %}</p>
-    <p class="small muted">No external account or AI service required.</p>
-    </div></section>
-</div>
+    <p class="auth-switch">{% if register %}Already have an account? <a href="{{ url_for('login') }}">Log in</a>{% else %}New to DevQuest? <a href="{{ url_for('register') }}">Create an account</a>{% endif %}</p>
+    <p class="auth-private">Your workspace is private until you share a project.</p>
+  </div>
+</section>
 {% endblock %}

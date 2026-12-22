@@ -28,7 +28,11 @@ def get_db():
 
 
 def create_app(test_config=None):
-    app = Flask(__name__, instance_relative_config=True)
+    # DevQuest 2.0: collaborative workspaces and public product experience.
+    # AI-assisted upgrade; original application and data model retained.
+    data_dir = os.environ.get("DEVQUEST_DATA_DIR")
+    app = Flask(__name__, instance_relative_config=True,
+                instance_path=str(Path(data_dir).expanduser().resolve()) if data_dir else None)
     app.config.from_mapping(
         DATABASE=str(Path(app.instance_path) / "devquest.sqlite"),
         SECRET_KEY=os.environ.get("SECRET_KEY"),
@@ -36,6 +40,7 @@ def create_app(test_config=None):
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=os.environ.get("DEVQUEST_HTTPS") == "1",
         MAX_CONTENT_LENGTH=128 * 1024,
+        TRUSTED_HOSTS=os.environ.get("DEVQUEST_TRUSTED_HOSTS", "").split(",") if os.environ.get("DEVQUEST_TRUSTED_HOSTS") else None,
     )
     if test_config:
         app.config.update(test_config)
@@ -91,8 +96,8 @@ def create_app(test_config=None):
         sidebar_projects = []
         if g.get("user"):
             sidebar_projects = get_db().execute(
-                "SELECT id, title FROM projects WHERE user_id = ? AND archived = 0 "
-                "ORDER BY id DESC LIMIT 5", (g.user["id"],)
+                "SELECT id, title FROM projects WHERE " + access_sql() + " AND archived = 0 "
+                "ORDER BY id DESC LIMIT 5", access_params()
             ).fetchall()
         return dict(csrf_token=session["csrf"], statuses=STATUSES,
                     priorities=PRIORITIES, sidebar_projects=sidebar_projects,
@@ -108,35 +113,72 @@ def create_app(test_config=None):
             return view(*args, **kwargs)
         return wrapped
 
-    def own_project(project_id):
+    # Read access is granted only to the owner or an accepted team member.
+    # Editing content requires editor/owner access; project settings stay owner-only.
+    def access_sql(edit=False):
+        role_filter = " AND member.role IN ('owner','editor')" if edit else ""
+        return ("(projects.user_id=? OR EXISTS (SELECT 1 FROM team_members member "
+                "WHERE member.team_id=projects.team_id AND member.user_id=?" + role_filter + "))")
+
+    def access_params():
+        return [g.user["id"], g.user["id"]]
+
+    def team_role(team_id):
+        if not team_id:
+            return None
+        row = get_db().execute("SELECT role FROM team_members WHERE team_id=? AND user_id=?",
+                               (team_id, g.user["id"])).fetchone()
+        return row["role"] if row else None
+
+    def editable(project):
+        return project["user_id"] == g.user["id"] or team_role(project["team_id"]) in ("owner", "editor")
+
+    def accessible_project(project_id, edit=False):
         if not 0 < project_id <= 9223372036854775807:
             abort(404)
         project = get_db().execute(
-            "SELECT * FROM projects WHERE id = ? AND user_id = ?",
-            (project_id, g.user["id"]),
-        ).fetchone()
+            "SELECT projects.*, teams.name AS team_name FROM projects LEFT JOIN teams "
+            "ON teams.id=projects.team_id WHERE projects.id=? AND " + access_sql(),
+            [project_id] + access_params()).fetchone()
         if project is None:
             abort(404)
+        if edit and not editable(project):
+            abort(403)
+        return project
+
+    def own_project(project_id):
+        project = accessible_project(project_id)
+        if project["user_id"] != g.user["id"]:
+            abort(403)
         return project
 
     def own_task(task_id):
-        task = get_db().execute(
-            "SELECT tasks.* FROM tasks JOIN projects ON projects.id = tasks.project_id "
-            "WHERE tasks.id = ? AND projects.user_id = ?", (task_id, g.user["id"])
-        ).fetchone()
+        task = get_db().execute("SELECT tasks.* FROM tasks JOIN projects ON projects.id=tasks.project_id "
+                                "WHERE tasks.id=? AND " + access_sql(), [task_id] + access_params()).fetchone()
         if task is None:
             abort(404)
+        accessible_project(task["project_id"], edit=True)
         return task
+
+    def my_teams(writable=False):
+        return get_db().execute(
+            "SELECT teams.*, team_members.role FROM teams JOIN team_members ON team_members.team_id=teams.id "
+            "WHERE team_members.user_id=?" + (" AND team_members.role IN ('owner','editor')" if writable else "") +
+            " ORDER BY teams.name", (g.user["id"],)).fetchall()
 
     def task_query():
         query = (
             "SELECT tasks.*, projects.title AS project_title, projects.archived, "
-            "milestones.title AS milestone_title FROM tasks "
-            "JOIN projects ON projects.id = tasks.project_id "
-            "LEFT JOIN milestones ON milestones.id = tasks.milestone_id "
-            "WHERE projects.user_id = ?"
+            "milestones.title AS milestone_title, teams.name AS team_name, "
+            "users.username AS assignee_name, projects.user_id AS owner_id, "
+            "projects.team_id, (projects.user_id=? OR EXISTS (SELECT 1 FROM team_members em "
+            "WHERE em.team_id=projects.team_id AND em.user_id=? AND em.role IN ('owner','editor'))) AS can_edit "
+            "FROM tasks JOIN projects ON projects.id=tasks.project_id "
+            "LEFT JOIN milestones ON milestones.id=tasks.milestone_id "
+            "LEFT JOIN teams ON teams.id=projects.team_id LEFT JOIN users ON users.id=tasks.assignee_id "
+            "WHERE " + access_sql()
         )
-        return query, [g.user["id"]]
+        return query, access_params() + access_params()
 
     def valid_date(value):
         value = (value or "").strip()
@@ -166,28 +208,38 @@ def create_app(test_config=None):
                 engine = field("engine", 50) or "Other"
                 due_date = valid_date(request.form.get("due_date"))
                 archived = int(request.form.get("archived") == "1")
+                team_id = None
+                raw_team = request.form.get("team_id", str(project["team_id"] or "") if project else "")
+                if raw_team:
+                    if not raw_team.isascii() or not raw_team.isdecimal() or len(raw_team) > 18:
+                        raise ValueError("Choose a valid team.")
+                    team_id = int(raw_team)
+                    if team_role(team_id) not in ("owner", "editor"):
+                        raise ValueError("Choose a team where you can share projects.")
                 with get_db() as db:
                     if project:
                         db.execute(
                             "UPDATE projects SET title=?, description=?, engine=?, "
-                            "due_date=?, archived=? WHERE id=? AND user_id=?",
-                            (title, description, engine, due_date, archived,
+                            "due_date=?, archived=?, team_id=? WHERE id=? AND user_id=?",
+                            (title, description, engine, due_date, archived, team_id,
                              project["id"], g.user["id"]),
                         )
                         project_id = project["id"]
+                        if project["team_id"] != team_id:
+                            db.execute("UPDATE tasks SET assignee_id=NULL WHERE project_id=?", (project_id,))
                     else:
                         project_id = db.execute(
-                            "INSERT INTO projects(user_id,title,description,engine,due_date) "
-                            "VALUES (?,?,?,?,?)",
-                            (g.user["id"], title, description, engine, due_date),
+                            "INSERT INTO projects(user_id,title,description,engine,due_date,team_id) "
+                            "VALUES (?,?,?,?,?,?)",
+                            (g.user["id"], title, description, engine, due_date, team_id),
                         ).lastrowid
                 flash("Project saved.", "success")
                 return redirect(url_for("project_detail", project_id=project_id))
             except ValueError as error:
                 flash(str(error), "error")
                 return render_template("project_form.html", project=project,
-                                       values=request.form), 400
-        return render_template("project_form.html", project=project, values=dict(project) if project else {})
+                                       values=request.form, teams=my_teams(True)), 400
+        return render_template("project_form.html", project=project, values=dict(project) if project else {"team_id": request.args.get("team", "")}, teams=my_teams(True))
 
     @app.route("/register", methods=["GET", "POST"])
     def register():
@@ -245,15 +297,20 @@ def create_app(test_config=None):
         session.clear()
         return redirect(url_for("login"))
 
+    @app.get("/about")
+    def about():
+        return render_template("landing.html", about=True)
+
     @app.get("/")
-    @login_required
     def dashboard():
+        if not g.user:
+            return render_template("landing.html", about=False)
         projects = get_db().execute(
             "SELECT projects.*, COUNT(tasks.id) AS task_count, "
             "COALESCE(SUM(tasks.status='done'),0) AS done_count FROM projects "
             "LEFT JOIN tasks ON tasks.project_id=projects.id "
-            "WHERE projects.user_id=? AND projects.archived=0 GROUP BY projects.id "
-            "ORDER BY projects.id DESC", (g.user["id"],)
+            "WHERE " + access_sql() + " AND projects.archived=0 GROUP BY projects.id "
+            "ORDER BY projects.id DESC", access_params()
         ).fetchall()
         query, params = task_query()
         active = get_db().execute(query + " AND projects.archived=0 ORDER BY tasks.id DESC", params).fetchall()
@@ -262,8 +319,12 @@ def create_app(test_config=None):
             [task for task in active if task["due_date"] and task["status"] != "done"],
             key=lambda task: task["due_date"],
         )[:5]
+        assigned = [t for t in active if t["assignee_id"] == g.user["id"] and t["status"] != "done"]
+        overdue = sum(t["status"] != "done" and t["due_date"] and t["due_date"] < date.today().isoformat() for t in active if t["due_date"])
         return render_template(
             "dashboard.html", projects=projects, tasks=active[:5], upcoming=upcoming,
+            assigned=assigned[:5], assigned_count=len(assigned), overdue=overdue,
+            team_count=len(my_teams()), shared_count=sum(p["team_id"] is not None for p in projects),
             total=len(active), completed=completed,
             doing=sum(task["status"] == "doing" for task in active),
             progress=round(100 * completed / len(active)) if active else 0,
@@ -278,9 +339,9 @@ def create_app(test_config=None):
             "SELECT projects.*, COUNT(tasks.id) AS task_count, "
             "COALESCE(SUM(tasks.status='done'),0) AS done_count FROM projects "
             "LEFT JOIN tasks ON tasks.project_id=projects.id "
-            "WHERE projects.user_id=? AND projects.archived=? AND projects.title LIKE ? "
+            "WHERE " + access_sql() + " AND projects.archived=? AND projects.title LIKE ? "
             "GROUP BY projects.id ORDER BY projects.id DESC",
-            (g.user["id"], archived, f"%{q}%"),
+            access_params() + [archived, f"%{q}%"],
         ).fetchall()
         return render_template("projects.html", projects=rows, q=q, archived=archived)
 
@@ -297,7 +358,7 @@ def create_app(test_config=None):
     @app.get("/projects/<int:project_id>")
     @login_required
     def project_detail(project_id):
-        project = own_project(project_id)
+        project = accessible_project(project_id)
         query, params = task_query()
         rows = get_db().execute(
             query + " AND tasks.project_id=? ORDER BY "
@@ -312,7 +373,33 @@ def create_app(test_config=None):
             "ORDER BY milestones.due_date IS NULL, milestones.due_date, milestones.id",
             (project_id,),
         ).fetchall()
-        return render_template("board.html", project=project, tasks=rows, milestones=milestones)
+        return render_template("board.html", project=project, tasks=rows, milestones=milestones, can_edit=editable(project), is_owner=project["user_id"] == g.user["id"])
+
+    @app.route("/projects/<int:project_id>/design", methods=["GET","POST"])
+    @login_required
+    def project_design(project_id):
+        project = accessible_project(project_id)
+        can_edit = editable(project)
+        db = get_db()
+        if request.method == "POST":
+            if not can_edit:
+                abort(403)
+            try:
+                keys = ("pitch", "core_loop", "platforms", "technical_plan", "release_plan")
+                values = {key: field(key, 5000 if key != "platforms" else 200) for key in keys}
+                with db:
+                    db.execute("INSERT INTO project_designs(project_id,pitch,core_loop,platforms,technical_plan,release_plan) "
+                               "VALUES (?,?,?,?,?,?) ON CONFLICT(project_id) DO UPDATE SET pitch=excluded.pitch,"
+                               "core_loop=excluded.core_loop,platforms=excluded.platforms,technical_plan=excluded.technical_plan,"
+                               "release_plan=excluded.release_plan,updated_at=CURRENT_TIMESTAMP",
+                               (project_id, *(values[k] for k in keys)))
+                flash("Design plan saved.", "success")
+                return redirect(url_for("project_design",project_id=project_id))
+            except ValueError as error:
+                flash(str(error), "error")
+                return render_template("design.html",project=project,can_edit=can_edit,values=request.form),400
+        values = db.execute("SELECT * FROM project_designs WHERE project_id=?", (project_id,)).fetchone()
+        return render_template("design.html",project=project,can_edit=can_edit,values=dict(values) if values else {})
 
     @app.post("/projects/<int:project_id>/delete")
     @login_required
@@ -341,17 +428,29 @@ def create_app(test_config=None):
             params.append(int(filters["project"]))
         rows = get_db().execute(query + " ORDER BY tasks.due_date IS NULL, tasks.due_date, tasks.id DESC", params).fetchall()
         project_rows = get_db().execute(
-            "SELECT id,title FROM projects WHERE user_id=? AND archived=0 ORDER BY title", (g.user["id"],)
+            "SELECT id,title FROM projects WHERE " + access_sql() + " AND archived=0 ORDER BY title", access_params()
         ).fetchall()
         return render_template("tasks.html", tasks=rows, filters=filters, projects=project_rows)
 
     def task_form(task=None):
         db = get_db()
-        projects = db.execute("SELECT * FROM projects WHERE user_id=? ORDER BY archived,title", (g.user["id"],)).fetchall()
+        projects = db.execute("SELECT * FROM projects WHERE " + access_sql(True) + " ORDER BY archived,title", access_params()).fetchall()
         milestones = db.execute(
             "SELECT milestones.* FROM milestones JOIN projects ON projects.id=milestones.project_id "
-            "WHERE projects.user_id=? ORDER BY milestones.title", (g.user["id"],)
+            "WHERE " + access_sql(True) + " ORDER BY milestones.title", access_params()
         ).fetchall()
+        # Candidate assignees are listed only for editable projects; a selected
+        # assignee is validated against the target workspace again on POST.
+        assignees = []
+        for pr in projects:
+            if pr["team_id"]:
+                members = db.execute("SELECT users.id, users.username FROM users JOIN team_members "
+                                     "ON users.id=team_members.user_id WHERE team_members.team_id=? "
+                                     "AND team_members.role IN ('owner','editor') ORDER BY username",
+                                     (pr["team_id"],)).fetchall()
+            else:
+                members = db.execute("SELECT id,username FROM users WHERE id=?", (pr["user_id"],)).fetchall()
+            assignees.extend({"project_id": pr["id"], "id": m["id"], "username": m["username"]} for m in members)
         values = dict(task) if task else {"project_id": request.args.get("project", ""), "status": "todo", "priority": "medium"}
         if request.method == "POST":
             values = request.form.to_dict()
@@ -362,7 +461,19 @@ def create_app(test_config=None):
                     project_id = int(request.form.get("project_id", ""))
                 except ValueError:
                     raise ValueError("Please choose a project.") from None
-                own_project(project_id)
+                target_project = accessible_project(project_id, edit=True)
+                if task and task["project_id"] != project_id:
+                    source_project = accessible_project(task["project_id"], edit=True)
+                    if source_project["team_id"] != target_project["team_id"]:
+                        raise ValueError("Move tasks within the same workspace. Use project sharing to change its audience.")
+                assignee_id = None
+                raw_assignee = request.form.get("assignee_id", "")
+                if raw_assignee:
+                    if not raw_assignee.isascii() or not raw_assignee.isdecimal() or len(raw_assignee)>18:
+                        raise ValueError("Choose a valid assignee.")
+                    assignee_id = int(raw_assignee)
+                    if not any(a["id"] == assignee_id and a["project_id"] == project_id for a in assignees):
+                        raise ValueError("Choose an editor in this project's workspace.")
                 status = request.form.get("status", "todo")
                 priority = request.form.get("priority", "medium")
                 if status not in STATUSES or priority not in PRIORITIES:
@@ -381,25 +492,25 @@ def create_app(test_config=None):
                     ).fetchone():
                         raise ValueError("That milestone does not belong to this project.")
                 with db:
-                    data = (project_id, milestone_id, title, description, status, priority, due_date)
+                    data = (project_id, milestone_id, title, description, status, priority, due_date, assignee_id)
                     if task:
                         db.execute(
                             "UPDATE tasks SET project_id=?,milestone_id=?,title=?,description=?,"
-                            "status=?,priority=?,due_date=?,updated_at=CURRENT_TIMESTAMP WHERE id=?",
+                            "status=?,priority=?,due_date=?,assignee_id=?,updated_at=CURRENT_TIMESTAMP WHERE id=?",
                             data + (task["id"],),
                         )
                     else:
                         db.execute(
-                            "INSERT INTO tasks(project_id,milestone_id,title,description,status,priority,due_date) "
-                            "VALUES (?,?,?,?,?,?,?)", data,
+                            "INSERT INTO tasks(project_id,milestone_id,title,description,status,priority,due_date,assignee_id) "
+                            "VALUES (?,?,?,?,?,?,?,?)", data,
                         )
                 flash("Task saved.", "success")
                 return redirect(url_for("project_detail", project_id=project_id))
             except ValueError as error:
                 flash(str(error), "error")
                 return render_template("task_form.html", task=task, values=values,
-                                       projects=projects, milestones=milestones), 400
-        return render_template("task_form.html", task=task, values=values, projects=projects, milestones=milestones)
+                                       projects=projects, milestones=milestones, assignees=assignees), 400
+        return render_template("task_form.html", task=task, values=values, projects=projects, milestones=milestones, assignees=assignees)
 
     @app.route("/tasks/new", methods=["GET", "POST"])
     @login_required
@@ -455,7 +566,7 @@ def create_app(test_config=None):
     @app.route("/projects/<int:project_id>/milestones/new", methods=["GET", "POST"])
     @login_required
     def milestone_new(project_id):
-        return milestone_form(own_project(project_id))
+        return milestone_form(accessible_project(project_id, edit=True))
 
     @app.route("/milestones/<int:milestone_id>/edit", methods=["GET", "POST"])
     @login_required
@@ -463,7 +574,7 @@ def create_app(test_config=None):
         milestone = get_db().execute("SELECT * FROM milestones WHERE id=?", (milestone_id,)).fetchone()
         if milestone is None:
             abort(404)
-        return milestone_form(own_project(milestone["project_id"]), milestone)
+        return milestone_form(accessible_project(milestone["project_id"], edit=True), milestone)
 
     @app.post("/milestones/<int:milestone_id>/delete")
     @login_required
@@ -471,7 +582,7 @@ def create_app(test_config=None):
         milestone = get_db().execute("SELECT * FROM milestones WHERE id=?", (milestone_id,)).fetchone()
         if milestone is None:
             abort(404)
-        own_project(milestone["project_id"])
+        accessible_project(milestone["project_id"], edit=True)
         with get_db() as db:
             db.execute("DELETE FROM milestones WHERE id=?", (milestone_id,))
         flash("Milestone removed. Its tasks have been kept.", "success")
@@ -486,23 +597,195 @@ def create_app(test_config=None):
                 project_id = int(request.args["project"])
             except ValueError:
                 abort(400)
-            own_project(project_id)
+            accessible_project(project_id)
             query += " AND tasks.project_id=?"
             params.append(project_id)
         rows = get_db().execute(query + " ORDER BY tasks.project_id,tasks.id", params).fetchall()
         stream = io.StringIO(newline="")
         writer = csv.writer(stream)
-        writer.writerow(["Project", "Task", "Description", "Status", "Priority", "Due date", "Milestone"])
+        writer.writerow(["Project", "Task", "Description", "Status", "Priority", "Due date", "Milestone", "Assignee"])
         for task in rows:
             values = [task["project_title"], task["title"], task["description"],
                       STATUSES[task["status"]], PRIORITIES[task["priority"]],
-                      task["due_date"] or "", task["milestone_title"] or ""]
+                      task["due_date"] or "", task["milestone_title"] or "", task["assignee_name"] or ""]
             writer.writerow(["'" + value if value.lstrip().startswith(("=", "+", "-", "@")) else value for value in values])
         return Response(stream.getvalue(), mimetype="text/csv", headers={
             "Content-Disposition": "attachment; filename=devquest-tasks.csv"
         })
 
+    @app.get("/teams")
+    @login_required
+    def teams():
+        invitations = get_db().execute(
+            "SELECT team_invites.*, teams.name FROM team_invites JOIN teams ON teams.id=team_invites.team_id "
+            "WHERE team_invites.user_id=? ORDER BY team_invites.id DESC", (g.user["id"],)).fetchall()
+        return render_template("teams.html", teams=my_teams(), invitations=invitations)
+
+    @app.post("/teams/new")
+    @login_required
+    def team_new():
+        try:
+            name = field("name", 80, True)
+            description = field("description", 500)
+        except ValueError as error:
+            flash(str(error), "error")
+            return redirect(url_for("teams"))
+        with get_db() as db:
+            team_id = db.execute("INSERT INTO teams(name,description) VALUES (?,?)",
+                                 (name, description)).lastrowid
+            db.execute("INSERT INTO team_members(team_id,user_id,role) VALUES (?,?,'owner')",
+                       (team_id, g.user["id"]))
+        return redirect(url_for("team_detail", team_id=team_id))
+
+    def require_team(team_id, owner=False):
+        role = team_role(team_id)
+        if not role:
+            abort(404)
+        if owner and role != "owner":
+            abort(403)
+        return get_db().execute("SELECT * FROM teams WHERE id=?", (team_id,)).fetchone(), role
+
+    @app.get("/teams/<int:team_id>")
+    @login_required
+    def team_detail(team_id):
+        team, role = require_team(team_id)
+        db = get_db()
+        members = db.execute(
+            "SELECT users.id,users.username,team_members.role FROM team_members JOIN users "
+            "ON users.id=team_members.user_id WHERE team_id=? ORDER BY CASE role WHEN 'owner' THEN 0 "
+            "WHEN 'editor' THEN 1 ELSE 2 END,username", (team_id,)).fetchall()
+        pending = db.execute("SELECT team_invites.*,users.username FROM team_invites JOIN users "
+                             "ON users.id=team_invites.user_id WHERE team_id=?", (team_id,)).fetchall() if role == "owner" else []
+        projects = db.execute(
+            "SELECT projects.*, COUNT(tasks.id) AS task_count, COALESCE(SUM(tasks.status='done'),0) AS done_count "
+            "FROM projects LEFT JOIN tasks ON tasks.project_id=projects.id WHERE projects.team_id=? "
+            "GROUP BY projects.id ORDER BY projects.archived,projects.title", (team_id,)).fetchall()
+        return render_template("team_detail.html", team=team, role=role, members=members,
+                               pending=pending, projects=projects)
+
+    @app.post("/teams/<int:team_id>/invite")
+    @login_required
+    def team_invite(team_id):
+        require_team(team_id, owner=True)
+        username = request.form.get("username", "").strip()
+        role = request.form.get("role", "viewer")
+        if role not in ("editor", "viewer"):
+            abort(400, "Invalid team role.")
+        db = get_db()
+        account = db.execute("SELECT id FROM users WHERE username=?", (username,)).fetchone()
+        if not account:
+            flash("No DevQuest account found with that username.", "error")
+        elif db.execute("SELECT 1 FROM team_members WHERE team_id=? AND user_id=?",
+                        (team_id, account["id"])).fetchone():
+            flash("That account is already a member.", "error")
+        else:
+            with db:
+                db.execute("INSERT INTO team_invites(team_id,user_id,role) VALUES (?,?,?) "
+                           "ON CONFLICT(team_id,user_id) DO UPDATE SET role=excluded.role",
+                           (team_id, account["id"], role))
+            flash("Invitation sent to their Teams page.", "success")
+        return redirect(url_for("team_detail", team_id=team_id))
+
+    @app.post("/teams/invitations/<int:invite_id>/<action>")
+    @login_required
+    def team_invitation(invite_id, action):
+        db = get_db()
+        with db:
+            # BEGIN IMMEDIATE serializes acceptance against cancellation.
+            db.execute("BEGIN IMMEDIATE")
+            invite = db.execute("SELECT * FROM team_invites WHERE id=? AND user_id=?",
+                                (invite_id, g.user["id"])).fetchone()
+            if not invite:
+                abort(404)
+            if action not in ("accept", "decline"):
+                abort(400)
+            if action == "accept":
+                db.execute("INSERT OR IGNORE INTO team_members(team_id,user_id,role) VALUES (?,?,?)",
+                           (invite["team_id"], g.user["id"], invite["role"]))
+            db.execute("DELETE FROM team_invites WHERE id=?", (invite_id,))
+        flash("Invitation accepted." if action == "accept" else "Invitation declined.", "success")
+        return redirect(url_for("team_detail", team_id=invite["team_id"]) if action == "accept" else url_for("teams"))
+
+    @app.post("/teams/<int:team_id>/invitations/<int:invite_id>/cancel")
+    @login_required
+    def team_cancel_invite(team_id, invite_id):
+        require_team(team_id, owner=True)
+        with get_db() as db:
+            db.execute("DELETE FROM team_invites WHERE id=? AND team_id=?", (invite_id, team_id))
+        return redirect(url_for("team_detail", team_id=team_id))
+
+    @app.post("/teams/<int:team_id>/members/<int:user_id>/remove")
+    @login_required
+    def team_remove(team_id, user_id):
+        _, role = require_team(team_id)
+        db = get_db()
+        member = db.execute("SELECT role FROM team_members WHERE team_id=? AND user_id=?", (team_id,user_id)).fetchone()
+        if not member:
+            abort(404)
+        if member["role"] == "owner" or (role != "owner" and user_id != g.user["id"]):
+            abort(403)
+        with db:
+            # On leaving, keep the departing member's own projects private.
+            db.execute("UPDATE tasks SET assignee_id=NULL WHERE project_id IN "
+                       "(SELECT id FROM projects WHERE team_id=? AND user_id=?)", (team_id,user_id))
+            db.execute("UPDATE tasks SET assignee_id=NULL WHERE assignee_id=? AND project_id IN "
+                       "(SELECT id FROM projects WHERE team_id=?)", (user_id,team_id))
+            db.execute("UPDATE projects SET team_id=NULL WHERE team_id=? AND user_id=?", (team_id,user_id))
+            db.execute("DELETE FROM team_members WHERE team_id=? AND user_id=?", (team_id,user_id))
+        flash("Membership ended; the departing member's projects are private again.", "success")
+        return redirect(url_for("teams") if user_id == g.user["id"] else url_for("team_detail", team_id=team_id))
+
+    @app.post("/teams/<int:team_id>/delete")
+    @login_required
+    def team_delete(team_id):
+        require_team(team_id, owner=True)
+        with get_db() as db:
+            db.execute("UPDATE tasks SET assignee_id=NULL WHERE project_id IN (SELECT id FROM projects WHERE team_id=?)", (team_id,))
+            db.execute("UPDATE projects SET team_id=NULL WHERE team_id=?", (team_id,))
+            db.execute("DELETE FROM teams WHERE id=?", (team_id,))
+        flash("Team removed. Every owner keeps their projects privately.", "success")
+        return redirect(url_for("teams"))
+
+    @app.get("/analytics")
+    @login_required
+    def analytics():
+        query, params = task_query()
+        rows = get_db().execute(query + " AND projects.archived=0", params).fetchall()
+        counts = {status: sum(t["status"] == status for t in rows) for status in STATUSES}
+        priority_counts = {p: sum(t["priority"] == p and t["status"] != "done" for t in rows) for p in PRIORITIES}
+        overdue = [t for t in rows if t["status"] != "done" and t["due_date"] and t["due_date"] < date.today().isoformat()]
+        assigned = [t for t in rows if t["assignee_id"] == g.user["id"] and t["status"] != "done"]
+        stats = {}
+        for task in rows:
+            item = stats.setdefault(task["project_id"], {"name": task["project_title"], "done": 0, "total": 0})
+            item["total"] += 1
+            item["done"] += int(task["status"] == "done")
+        return render_template("analytics.html", counts=counts, priority_counts=priority_counts,
+                               overdue=overdue, assigned=assigned, stats=stats.values(), total=len(rows))
+
+    @app.route("/settings", methods=["GET", "POST"])
+    @login_required
+    def settings():
+        if request.method == "POST":
+            current = request.form.get("current_password", "")
+            new = request.form.get("password", "")
+            confirmation = request.form.get("confirmation", "")
+            hashed = get_db().execute("SELECT password_hash FROM users WHERE id=?", (g.user["id"],)).fetchone()[0]
+            if not check_password_hash(hashed, current):
+                flash("The current password is incorrect.", "error")
+            elif not 8 <= len(new) <= 200 or new != confirmation:
+                flash("Use a matching password with 8–200 characters.", "error")
+            else:
+                with get_db() as db:
+                    db.execute("UPDATE users SET password_hash=? WHERE id=?", (generate_password_hash(new),g.user["id"]))
+                session.clear()
+                flash("Password changed. Please sign in again.", "success")
+                return redirect(url_for("login"))
+            return render_template("settings.html"), 400
+        return render_template("settings.html")
+
     @app.errorhandler(400)
+    @app.errorhandler(403)
     @app.errorhandler(404)
     @app.errorhandler(413)
     def error_page(error):
@@ -519,6 +802,9 @@ def create_app(test_config=None):
             user_id = db.execute("INSERT INTO users(username,password_hash) VALUES (?,?)", ("demo", generate_password_hash("DevQuestDemo!2026"))).lastrowid
             p1 = db.execute("INSERT INTO projects(user_id,title,description,engine,due_date) VALUES (?,?,?,?,?)", (user_id, "Cultivation World", "An exploration and progression game. Build a first playable slice before expanding the world.", "Roblox", (date.today()+timedelta(days=21)).isoformat())).lastrowid
             p2 = db.execute("INSERT INTO projects(user_id,title,description,engine) VALUES (?,?,?,?)", (user_id, "Ranked Arena UI", "Make rank progression clear, readable and satisfying.", "Interface design")).lastrowid
+            db.execute("INSERT INTO project_designs(project_id,pitch,core_loop,platforms,technical_plan,release_plan) VALUES (?,?,?,?,?,?)",
+                       (p1, "Explore a cultivation world and progress through realms.", "Explore, meditate, unlock abilities, and overcome new challenges.",
+                        "Roblox", "Prototype server-validated progression and a readable UI.", "First playable village, a closed progression loop, and multiplayer QA."))
             m1 = db.execute("INSERT INTO milestones(project_id,title,due_date) VALUES (?,?,?)", (p1, "First playable village", (date.today()+timedelta(days=10)).isoformat())).lastrowid
             samples = [
                 (p1, m1, "Block out the starting village", "Keep the route between the spawn and training area clear.", "done", "high", 1),
@@ -535,7 +821,15 @@ def create_app(test_config=None):
 
     with app.app_context():
         g.app_database = app.config["DATABASE"]
-        get_db().executescript(Path(app.root_path, "schema.sql").read_text(encoding="utf-8"))
+        db = get_db()
+        db.executescript(Path(app.root_path, "schema.sql").read_text(encoding="utf-8"))
+        # Upgrade existing v1 databases in-place without recreating or losing rows.
+        with db:
+            if "team_id" not in {row["name"] for row in db.execute("PRAGMA table_info(projects)")}:
+                db.execute("ALTER TABLE projects ADD COLUMN team_id INTEGER REFERENCES teams(id) ON DELETE SET NULL")
+            if "assignee_id" not in {row["name"] for row in db.execute("PRAGMA table_info(tasks)")}:
+                db.execute("ALTER TABLE tasks ADD COLUMN assignee_id INTEGER REFERENCES users(id) ON DELETE SET NULL")
+            db.execute("CREATE INDEX IF NOT EXISTS projects_team ON projects(team_id)")
     return app
 
 

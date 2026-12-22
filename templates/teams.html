@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% block title %}Teams{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Team workspaces<span>.</span></h1><p class="muted">Organise shared projects and collaborate with people you know.</p></div></div>
+{% if invitations %}<section class="panel team-section"><div class="section-heading"><h2>Invitations <span class="count">{{ invitations|length }}</span></h2></div>
+{% for invite in invitations %}<div class="team-row"><span class="project-symbol">{{ invite.name[:1]|upper }}</span><div class="team-row-info"><strong>{{ invite.name }}</strong><small>Invited as {{ invite.role }}</small></div><form action="{{ url_for('team_invitation',invite_id=invite.id,action='accept') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button primary">Accept</button></form><form action="{{ url_for('team_invitation',invite_id=invite.id,action='decline') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button secondary">Decline</button></form></div>{% endfor %}
+</section>{% endif %}
+<div class="team-page-grid">
+<section class="panel team-section"><div class="section-heading"><h2>Your teams <span class="count">{{ teams|length }}</span></h2></div>{% for team in teams %}<a class="team-row" href="{{ url_for('team_detail',team_id=team.id) }}"><span class="project-symbol">{{ team.name[:1]|upper }}</span><div class="team-row-info"><strong>{{ team.name }}</strong><small>{{ team.description or 'Shared project workspace' }}</small></div><span class="team-role {{ team.role }}">{{ team.role|title }}</span><span>↗</span></a>{% else %}<div class="quiet-empty">No teams yet. Create a team or accept an invitation to collaborate.</div>{% endfor %}</section>
+<section class="panel team-section"><div class="section-heading"><h2>Create a team</h2></div><form action="{{ url_for('team_new') }}" method="post" class="stack-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>Team name<input name="name" maxlength="80" required placeholder="e.g. Thundric Studio"></label><label>Description (optional)<textarea name="description" maxlength="500" rows="3" placeholder="What does your team build?"></textarea></label><button class="button primary">Create team ↗</button></form></section>
+</div>
+<p class="small muted team-notice">Teams and invitations work between accounts on this same DevQuest server. Private desktop installations do not sync automatically.</p>
+{% endblock %}
