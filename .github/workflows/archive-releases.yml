@@ -1,0 +1,62 @@
+name: Publish verified historical releases
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/archive-releases.yml'
+      - 'docs/releases/**'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: devquest-archive-releases
+  cancel-in-progress: false
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish original source archive and original verified Windows binaries
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ensure_tag_available() {
+            local tag="$1" sha="$2" ref
+            ref="$(git ls-remote --tags origin "refs/tags/$tag")"
+            if [[ -n "$ref" && "${ref%%[[:space:]]*}" != "$sha" ]]; then
+              echo "Refusing to publish: existing tag $tag points somewhere else." >&2
+              exit 1
+            fi
+          }
+          archive_build() {
+            local version="$1" sha="$2" run="$3" title="$4"
+            local tag="v$version" folder
+            if gh release view "$tag" >/dev/null 2>&1; then
+              echo "$tag already exists; preserving assets."
+              return
+            fi
+            ensure_tag_available "$tag" "$sha"
+            # Verify exact source and successful workflow before trusting the artifact.
+            gh api "repos/$GH_REPO/actions/runs/$run" | jq -e --arg sha "$sha" '.head_sha == $sha and .conclusion == "success"' >/dev/null
+            folder="$(mktemp -d)"
+            gh run download "$run" --name DevQuest-Windows-x64 --dir "$folder"
+            # The original checksum was created on Windows; strip CRLF before validation.
+            (cd "$folder" && tr -d '\r' < SHA256SUMS.txt > original-checksum.txt && sha256sum -c original-checksum.txt)
+            mv "$folder/DevQuest.exe" "$folder/DevQuest-$version-Windows-x64.exe"
+            (cd "$folder" && sha256sum "DevQuest-$version-Windows-x64.exe" > SHA256SUMS.txt)
+            gh release create "$tag" --target "$sha" --latest=false --prerelease --title "$title (Archive)" --notes-file "docs/releases/$tag.md" "$folder/DevQuest-$version-Windows-x64.exe" "$folder/SHA256SUMS.txt"
+            rm -rf "$folder"
+          }
+          if ! gh release view v1.0.0 >/dev/null 2>&1; then
+            ensure_tag_available v1.0.0 1a1e4e61308b3643284ea072621d11efd87a540c
+            gh release create v1.0.0 --target 1a1e4e61308b3643284ea072621d11efd87a540c --latest=false --prerelease --title 'DevQuest v1.0.0 — Original CS50 project (Source archive)' --notes-file docs/releases/v1.0.0.md
+          fi
+          archive_build 2.0.0 92fbdc5a0ccdb90775f1715594b441d14387f9a8 50967318038 'DevQuest v2.0.0 — Interactive redesign & teams'
+          archive_build 2.0.1 f2dc8eea72f7a106aff5f1ea823bf8df827cd174 50970266482 'DevQuest v2.0.1 — Mobile optimization'
+          archive_build 2.1.0 db8e6920e3e7041c81ba509f4fc42414b6019df9 50991557733 'DevQuest v2.1.0 — Developer Workspace'
+          echo "Historical archives published; v3.0.0 remains latest."

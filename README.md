@@ -11,13 +11,27 @@ An open-source, self-hostable workspace for game developers, software teams, and
 [![Tests](https://github.com/thekingisalwaystheking/devquest/actions/workflows/ci.yml/badge.svg)](https://github.com/thekingisalwaystheking/devquest/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/Python-3.12-blue)](https://www.python.org/)
 
-[Download Windows](https://github.com/thekingisalwaystheking/devquest/releases) · [Features](#what-you-can-build) · [Quick start](#quick-start) · [Roadmap](ROADMAP.md)
+[Download Windows](https://github.com/thekingisalwaystheking/devquest/releases/latest) · [Version history](CHANGELOG.md) · [Features](#what-you-can-build) · [Quick start](#quick-start) · [Roadmap](ROADMAP.md)
 
 </div>
 
 ![DevQuest interactive product homepage](docs/screenshots/homepage.png)
 
 DevQuest began as Manan Yadav's CS50 final project. It grew into a collaborative developer workspace that combines project planning, game design, team management, and release preparation in one application. It retains the original Python, Flask, SQLite and JavaScript architecture and does not require a paid AI API or subscription.
+
+## Release history
+
+DevQuest grew from a CS50 personal planner into a collaborative developer workspace. See the [complete changelog](CHANGELOG.md) for changes by version and links to the actual historical source commits.
+
+| Version | Milestone |
+| --- | --- |
+| [3.0.0 — current](https://github.com/thekingisalwaystheking/devquest/releases/tag/v3.0.0) | Organization and staff management |
+| [2.1.0](https://github.com/thekingisalwaystheking/devquest/releases/tag/v2.1.0) | Themes, calendar, developer studio |
+| [2.0.1](https://github.com/thekingisalwaystheking/devquest/releases/tag/v2.0.1) | Mobile responsiveness |
+| [2.0.0](https://github.com/thekingisalwaystheking/devquest/releases/tag/v2.0.0) | Interactive redesign and collaborative teams |
+| [1.0.0](https://github.com/thekingisalwaystheking/devquest/releases/tag/v1.0.0) | Original CS50 source (retrospective label) |
+
+Earlier releases are preserved as historical snapshots; **use the latest version** for normal use. Version 1.0.0 is source-only, while versions 2.x and 3.x include verified Windows x64 builds.
 
 ## What you can build
 
