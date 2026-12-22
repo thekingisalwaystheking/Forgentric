@@ -2,6 +2,7 @@
 import tempfile
 import unittest
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 from app import create_app
@@ -28,7 +29,7 @@ class CollaborationTests(unittest.TestCase):
         return client.post(path, data={"csrf_token":token, **(data or {})}, follow_redirects=follow)
 
     def query(self, sql, params=()):
-        with sqlite3.connect(self.db) as db:
+        with closing(sqlite3.connect(self.db)) as db, db:
             return db.execute(sql, params).fetchall()
 
     def team(self):
@@ -174,14 +175,14 @@ class CollaborationTests(unittest.TestCase):
         # Simulate the original schema; the migration is additive and can rerun.
         v1=str(Path(self.tmp.name)/"v1.sqlite")
         sql=Path("schema.sql").read_text().split("-- DevQuest v2 collaboration")[0]
-        with sqlite3.connect(v1) as db:
+        with closing(sqlite3.connect(v1)) as db, db:
             db.executescript(sql)
             db.execute("INSERT INTO users(username,password_hash) VALUES ('old','hash')")
             db.execute("INSERT INTO projects(user_id,title) VALUES (1,'Original game')")
             db.execute("INSERT INTO tasks(project_id,title) VALUES (1,'Original task')")
         for _ in range(2):
             create_app({"TESTING":True,"DATABASE":v1,"SECRET_KEY":"migration-test"})
-        with sqlite3.connect(v1) as db:
+        with closing(sqlite3.connect(v1)) as db, db:
             self.assertEqual(db.execute("SELECT title,team_id FROM projects").fetchone(),("Original game",None))
             self.assertEqual(db.execute("SELECT title,assignee_id FROM tasks").fetchone(),("Original task",None))
 

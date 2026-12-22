@@ -4,6 +4,7 @@ import csv
 import io
 import re
 import sqlite3
+from contextlib import closing
 import tempfile
 import unittest
 from pathlib import Path
@@ -44,7 +45,7 @@ class DevQuestTests(unittest.TestCase):
         return int(re.search(r"/projects/(\d+)$", response.location)[1])
 
     def query(self, statement, values=()):
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.row_factory = sqlite3.Row
             return db.execute(statement, values).fetchall()
 
