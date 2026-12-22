@@ -61,3 +61,31 @@ h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.04;letter-spacing:-.045em}p{color:var
 @media(max-width:460px){.nav-inner{padding:0 4%;gap:9px;min-height:66px}.mark{font-size:19px;gap:7px}.brand-point{margin-left:-7px}.dq-mark{width:33px;height:33px;padding-top:8px}.nav-actions{gap:10px}.m-button.small{gap:8px;padding:8px 10px}.nav-login{font-size:12px}.hero-inner{padding-top:55px}.hero h1{font-size:clamp(57px,13.7vw,70px)}.hero-copy>p:not(.intro-label){font-size:16px;margin-top:22px}.hero-actions{margin-top:24px}.m-button{font-size:12px;gap:10px;padding:11px 14px;min-height:44px}.hero-visual{height:290px}.sample-side{font-size:7px}.sample-side>span{padding:3px}.sample-title{height:25px;font-size:6px}.sample-stats small{font-size:6px}.sample-stats .mini-text{font-size:9px}.sample-stats strong{font-size:14px}.mini-board header{font-size:6px;gap:2px}.mini-board article{font-size:7px;padding:4px;min-height:37px}.mini-board article small{font-size:6px}.sample-logo{font-size:12px}.sample-project h3{font-size:17px}.sample-project p{font-size:8px}.sample-project small{font-size:6px}.floating-panel{padding:7px 9px;font-size:10px;gap:6px}.floating-panel small{font-size:7px}.float-progress{top:2%}.float-team{bottom:4%}.float-icon{width:26px;height:26px;font-size:16px}.float-track{width:70px}.float-team .mini-member{width:21px;height:21px}.journey-sticky{top:66px;height:calc(100svh - 66px);grid-template-rows:43% 57%}.quest-panel{padding:9px}.quest-line em{font-size:7px}.quest-progress>span{font-size:23px}.feature-grid{grid-template-columns:1fr}.feature-card.board-feature{grid-column:span 1}.feature-card{padding:20px;min-height:0}.live-demo{padding:10px}.demo-col{padding:6px}.demo-col article{padding:6px;font-size:10px}.about-card{padding:24px}.footer-links{gap:12px}.auth-shell{margin:18px 4%}.auth-content,.auth-editorial{padding:23px}.auth-editorial h1{font-size:37px}.auth-editorial .section-kicker{font-size:10px;margin-bottom:13px}}
 @media(max-height:600px) and (min-width:801px){.journey-sticky{padding-top:12px;padding-bottom:12px}.stage-copy h2{font-size:40px}.stage-copy p{font-size:13px;margin-top:10px}.step-nav{margin-top:15px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.scroll-line,.stage-copy{animation:none}.sample-window,.quest-panel,.quest-core,.journey-platform,.step-progress i,.m-button{transition:none!important}.m-button:hover{transform:none}}
+
+/* Phone viewport: avoid turning the body into a sticky-position scroll container. */
+@media(max-width:800px){
+  html{overflow-x:hidden}
+  body{overflow-x:visible}
+  .hero-inner,.hero-copy,.journey-copy{min-width:0}
+  .journey-sticky{height:calc(100vh - 76px);height:calc(100svh - 76px);grid-template-rows:minmax(0,auto) minmax(0,1fr);gap:12px}
+  .journey-scene{min-height:0}
+  .step-nav{display:flex;flex-wrap:wrap;gap:5px}
+  .step-nav button{min-height:44px}
+}
+@media(max-width:460px){
+  .hero h1{font-size:clamp(44px,13.5vw,66px);white-space:normal}
+  .journey-sticky{top:66px;height:calc(100vh - 66px);height:calc(100svh - 66px);padding-top:16px;padding-bottom:12px}
+  .stage-copy h2{font-size:clamp(30px,8.2vw,41px)}
+  .stage-copy p{margin-top:9px;line-height:1.45}
+  .step-nav{margin-top:10px}
+  .step-nav button{padding:6px 8px}
+}
+@media(max-width:800px) and (max-height:560px){
+  .journey{height:230vh}
+  .journey-sticky{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);padding:12px 4%}
+  .stage-copy h2{font-size:clamp(24px,5vw,36px)}
+  .stage-copy p{font-size:12px;margin-top:8px}
+  .journey-copy .section-kicker{margin-bottom:5px}
+  .step-nav{margin-top:8px}
+  .step-nav button{min-height:36px;padding:4px 7px}
+}
