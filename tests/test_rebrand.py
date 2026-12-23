@@ -5,7 +5,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 from app import create_app
-from desktop import app_data_dir
 
 class RebrandTests(unittest.TestCase):
     def test_legacy_database_preserved(self):
@@ -15,7 +14,7 @@ class RebrandTests(unittest.TestCase):
                 old = create_app({"DATABASE": str(legacy), "SECRET_KEY": "testing"})
                 self.assertEqual(old.test_cli_runner().invoke(args=["seed-demo"]).exit_code, 0)
                 new = create_app({"TESTING": True, "SECRET_KEY": "testing"})
-                self.assertEqual(Path(new.config["DATABASE"]), legacy)
+                self.assertEqual(Path(new.config["DATABASE"]).resolve(), legacy.resolve())
                 self.assertFalse((Path(temp) / "forgentric.sqlite").exists())
                 with new.test_client() as client:
                     response = client.get("/login")
@@ -25,7 +24,7 @@ class RebrandTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             with patch.dict(os.environ, {"FORGENTRIC_DATA_DIR": temp}, clear=True):
                 app = create_app({"TESTING": True, "SECRET_KEY": "testing"})
-                self.assertEqual(Path(app.config["DATABASE"]), Path(temp) / "forgentric.sqlite")
+                self.assertEqual(Path(app.config["DATABASE"]).resolve(), (Path(temp) / "forgentric.sqlite").resolve())
 
 if __name__ == "__main__":
     unittest.main()
