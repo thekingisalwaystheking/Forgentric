@@ -1,4 +1,4 @@
-"""Capture real DevQuest UI from a disposable demo instance, never personal data."""
+"""Capture real Forgentric UI from a disposable demo instance, never personal data."""
 import os
 import sqlite3
 import tempfile
@@ -43,7 +43,7 @@ def main():
                 page.goto(url);shot("homepage")
                 page.goto(url+"/login")
                 page.locator("input[name=username]").fill("demo")
-                page.locator("input[name=password]").fill("DevQuestDemo!2026")
+                page.locator("input[name=password]").fill("ForgentricDemo!2026")
                 page.locator("form button[type=submit]").first.click()
                 page.wait_for_url(url+"/")
                 shot("dashboard")

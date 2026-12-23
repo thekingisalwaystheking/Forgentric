@@ -1,4 +1,4 @@
-# Contributing to DevQuest
+# Contributing to Forgentric
 
 Thanks for helping make game development more organised.
 

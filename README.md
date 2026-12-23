@@ -1,6 +1,6 @@
 <div align="center">
 
-# DevQuest
+# Forgentric
 
 **From a spark to ship.**
 
@@ -15,17 +15,18 @@ An open-source, self-hostable workspace for game developers, software teams, and
 
 </div>
 
-![DevQuest interactive product homepage](docs/screenshots/homepage.png)
+![Forgentric interactive product homepage](docs/screenshots/homepage.png)
 
-DevQuest began as Manan Yadav's CS50 final project. It grew into a collaborative developer workspace that combines project planning, game design, team management, and release preparation in one application. It retains the original Python, Flask, SQLite and JavaScript architecture and does not require a paid AI API or subscription.
+Forgentric, originally named DevQuest, began as Manan Yadav's CS50 final project. It grew into a collaborative developer workspace that combines project planning, game design, team management, and release preparation in one application. It retains the original Python, Flask, SQLite and JavaScript architecture and does not require a paid subscription.
 
 ## Release history
 
-DevQuest grew from a CS50 personal planner into a collaborative developer workspace. See the [complete changelog](CHANGELOG.md) for changes by version and links to the actual historical source commits.
+Forgentric grew from a CS50 personal planner into a collaborative developer workspace. See the [complete changelog](CHANGELOG.md) for changes by version and links to the actual historical source commits.
 
 | Version | Milestone |
 | --- | --- |
-| [3.0.0 — current](https://github.com/thekingisalwaystheking/devquest/releases/tag/v3.0.0) | Organization and staff management |
+| [3.0.1 — current](https://github.com/thekingisalwaystheking/devquest/releases/tag/v3.0.1) | Forgentric rebrand and compatibility |
+| [3.0.0](https://github.com/thekingisalwaystheking/devquest/releases/tag/v3.0.0) | Organization and staff management |
 | [2.1.0](https://github.com/thekingisalwaystheking/devquest/releases/tag/v2.1.0) | Themes, calendar, developer studio |
 | [2.0.1](https://github.com/thekingisalwaystheking/devquest/releases/tag/v2.0.1) | Mobile responsiveness |
 | [2.0.0](https://github.com/thekingisalwaystheking/devquest/releases/tag/v2.0.0) | Interactive redesign and collaborative teams |
@@ -70,7 +71,7 @@ Emerald (original), Light, Midnight, Obsidian and System themes; accent presets,
 <details>
 <summary>Mobile homepage</summary>
 
-<img src="docs/screenshots/mobile.png" width="350" alt="DevQuest homepage on a narrow phone viewport">
+<img src="docs/screenshots/mobile.png" width="350" alt="Forgentric homepage on a narrow phone viewport">
 
 </details>
 
@@ -81,9 +82,9 @@ Screenshots are captured from the actual application with a disposable fictional
 ### Windows desktop
 
 1. Go to [Releases](https://github.com/thekingisalwaystheking/devquest/releases) and download the versioned Windows x64 executable and SHA256SUMS.txt.
-2. Verify the file checksum with PowerShell: `Get-FileHash .\DevQuest-3.0.0-Windows-x64.exe -Algorithm SHA256`.
-3. Run the executable, which starts a loopback-only server and opens DevQuest in your browser.
-4. Create your account. Data is stored separately under `%LOCALAPPDATA%\DevQuest`.
+2. Verify the file checksum with PowerShell: `Get-FileHash .\Forgentric-3.0.1-Windows-x64.exe -Algorithm SHA256`.
+3. Run the executable, which starts a loopback-only server and opens Forgentric in your browser.
+4. Create your account. New installs store data under `%LOCALAPPDATA%\Forgentric`; existing installations continue using their original data folder.
 
 The executable is unsigned and may trigger a Windows reputation warning. Verify the source and checksum rather than disabling security protections. Closing the terminal stops the server.
 
@@ -92,8 +93,8 @@ The executable is unsigned and may trigger a Windows reputation warning. Verify 
 Python 3.12 recommended.
 
 ```sh
-git clone https://github.com/thekingisalwaystheking/devquest.git
-cd devquest
+git clone https://github.com/thekingisalwaystheking/devquest.git forgentric
+cd forgentric
 python -m venv .venv
 # Windows: .venv\Scripts\Activate.ps1
 # macOS/Linux: source .venv/bin/activate
@@ -135,7 +136,7 @@ All teammates must use accounts on the **same server and database**. Separate lo
 waitress-serve --host 127.0.0.1 --port 8080 --call app:create_app
 ```
 
-Set DEVQUEST_DATA_DIR to an absolute persistent directory, SECRET_KEY as a secret, DEVQUEST_HTTPS=1 and DEVQUEST_TRUSTED_HOSTS to the allowed hostname. Do not use debug mode, publish databases or seed demo credentials on public deployments. This software is an early-stage self-hosted tool, not a managed or externally audited SaaS service.
+Existing DEVQUEST_* deployment variables remain supported. Set FORGENTRIC_DATA_DIR to an absolute persistent directory, SECRET_KEY as a secret, FORGENTRIC_HTTPS=1 and FORGENTRIC_TRUSTED_HOSTS to the allowed hostname. Do not use debug mode, publish databases or seed demo credentials on public deployments. This software is an early-stage self-hosted tool, not a managed or externally audited SaaS service.
 
 ### Backup and restoration
 
@@ -146,7 +147,7 @@ flask --app app backup-db /path/to/backup.sqlite
 flask --app app restore-db /path/to/restored-source.sqlite /path/to/restored.sqlite
 ```
 
-Desktop: `DevQuest.exe --backup backup.sqlite`, `DevQuest.exe --restore backup.sqlite restored.sqlite`. Stop the application before replacing the live database with a validated restored copy and retain its original database and secret.
+Desktop: `Forgentric.exe --backup backup.sqlite`, `Forgentric.exe --restore backup.sqlite restored.sqlite`. Stop the application before replacing the live database with a validated restored copy and retain its original database and secret.
 
 ## Scope and limitations
 
@@ -165,4 +166,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md), [ROADMAP.md](ROADMAP.md), [SECURITY.md](
 
 ## License
 
-MIT — [LICENSE](LICENSE). Original project by **Manan Yadav**. AI-assisted development was used for the upgrade and testing.
+MIT — [LICENSE](LICENSE). Original project by **Manan Yadav**.

@@ -1,13 +1,12 @@
-# DevQuest 3.0.0 — Organization Workspace
+# Forgentric 3.0.1 — A new identity
 
-First permanent versioned Windows release. This release builds on the original Flask, SQLite and JavaScript project.
+Forgentric is the next release of the project originally called DevQuest. The same project history, MIT license and existing features continue under the new name.
 
-- Interactive homepage, five appearance modes, dashboards, project boards and collaboration.
-- Staff workspaces with departments, custom titles, delegated hub managers, availability and assignment workload.
-- Team announcements and discussion, submission review workflows, wiki revision history and manual time logs.
-- Calendar, reminders, Developer Studio, attachments and public GitHub snapshots.
-- Local data persistence and documented backup/restore.
+- Updated public homepage, authentication screens, dashboard, organization workspaces, documentation and product icon.
+- New Forgentric Windows executable and export filename.
+- Existing databases, desktop data directories and deployment environment settings remain compatible.
+- Previous release tags and binaries remain available as historical versions.
 
-Download the Windows x64 executable and checksum. No separate Python installation is required. The executable is unsigned and runs a local-only server in your browser. Collaborating across computers requires a separately hosted, shared server. Do not expose the development server publicly. Verify the checksum before running the download.
+Download the Windows x64 executable and SHA256SUMS.txt, verify the checksum, then run the unsigned executable. It opens a local-only browser workspace. Shared collaboration across computers requires a separately hosted server. Back up your existing data before upgrading.
 
-Known limitations: read-only public GitHub API; no private-repository OAuth, email/push, full real-time synchronization or MFA. Manual time logs are not employee monitoring. This early-stage release has CI coverage but no third-party security audit.
+The existing organization workspace, themes, developer studio, calendar, backups and team features are unchanged. This is an early-stage self-hostable project, not an independently security-audited service.

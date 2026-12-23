@@ -1,4 +1,4 @@
-"""Organization hub layered over existing, verified DevQuest team membership."""
+"""Organization hub layered over existing, verified Forgentric team membership."""
 import hashlib
 import json
 import sqlite3

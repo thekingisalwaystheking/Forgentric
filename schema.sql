@@ -39,7 +39,7 @@ CREATE INDEX IF NOT EXISTS milestones_project ON milestones(project_id);
 CREATE INDEX IF NOT EXISTS tasks_project_status ON tasks(project_id, status);
 CREATE INDEX IF NOT EXISTS tasks_milestone ON tasks(milestone_id);
 
--- DevQuest v2 collaboration. Existing private projects are preserved by app migrations.
+-- Forgentric v2 collaboration. Existing private projects are preserved by app migrations.
 CREATE TABLE IF NOT EXISTS teams (
     id INTEGER PRIMARY KEY,
     name TEXT NOT NULL,

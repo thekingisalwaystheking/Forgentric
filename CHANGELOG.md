@@ -1,16 +1,23 @@
-# DevQuest changelog
+# Forgentric changelog
 
-All notable DevQuest milestones are listed here. Dates refer to the **original source development commits**, not the date a GitHub Release was subsequently published. Older versions are retrospective archives of actual repository commits and verified builds. Version 1.0.0 is a retrospective name for the original unversioned project.
+All notable Forgentric milestones are listed here. Dates refer to the **original source development commits**, not the date a GitHub Release was subsequently published. Older versions are retrospective archives of actual repository commits and verified builds. Version 1.0.0 is a retrospective name for the original unversioned project.
 
-**Recommended download:** [v3.0.0 — Organization Workspace](https://github.com/thekingisalwaystheking/devquest/releases/tag/v3.0.0). Earlier builds are historical snapshots, not supported downgrade paths. Back up your database before changing versions; older releases may not understand newer data schemas.
+**Recommended download:** [v3.0.1 — Forgentric rebrand](https://github.com/thekingisalwaystheking/devquest/releases/tag/v3.0.1). Earlier builds are historical snapshots, not supported downgrade paths. Back up your database before changing versions; older releases may not understand newer data schemas.
 
 | Version | Source milestone | Main changes | Distribution |
 | --- | --- | --- | --- |
+| [3.0.1](https://github.com/thekingisalwaystheking/devquest/releases/tag/v3.0.1) | 23 Dec 2026 | New product identity; existing data remains compatible | Windows x64 build workflow |
 | [3.0.0](https://github.com/thekingisalwaystheking/devquest/releases/tag/v3.0.0) | 22 Dec 2026 | Organization and staff workspaces | Windows x64 + SHA-256 |
 | [2.1.0](https://github.com/thekingisalwaystheking/devquest/releases/tag/v2.1.0) | 22 Dec 2026 | Themes, calendar, developer studio | Archived Windows x64 + SHA-256 |
 | [2.0.1](https://github.com/thekingisalwaystheking/devquest/releases/tag/v2.0.1) | 22 Dec 2026 | Mobile layout and scroll interaction improvements | Archived Windows x64 + SHA-256 |
 | [2.0.0](https://github.com/thekingisalwaystheking/devquest/releases/tag/v2.0.0) | 22 Dec 2026 | Interactive redesign, team permissions, desktop packaging | Archived Windows x64 + SHA-256 |
 | [1.0.0](https://github.com/thekingisalwaystheking/devquest/releases/tag/v1.0.0) | 14 Dec 2026 | Original CS50 personal project planner | Source-only archive |
+
+## 3.0.1 — Forgentric rebrand
+
+- Renamed the product formerly known as DevQuest, retaining source history and archives.
+- Updated user interface, icon, documentation and Windows packaging.
+- Preserved legacy data and deployment configuration compatibility.
 
 ## 3.0.0 — Organization Workspace
 

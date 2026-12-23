@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#0d1119">
-    <title>{% block title %}Dashboard{% endblock %} · DevQuest</title>
+    <title>{% block title %}Dashboard{% endblock %} · Forgentric</title>
     <link rel="icon" href="{{ url_for('static', filename='icon.svg') }}" type="image/svg+xml">
     <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='appearance.css') }}">
@@ -15,7 +15,7 @@
 {% if g.user %}
 <div class="app-shell">
     <aside class="sidebar">
-        <a class="brand" href="{{ url_for('dashboard') }}"><span class="brand-icon">D<span>Q</span></span><span>DevQuest<small>BUILD WITH INTENT</small></span></a>
+        <a class="brand" href="{{ url_for('dashboard') }}"><span class="brand-icon">F<span>G</span></span><span>Forgentric<small>BUILD WITH INTENT</small></span></a>
         <details class="workspace-switcher"><summary>Switch workspace</summary><a href="{{ url_for('projects',scope='personal') }}">Personal projects</a>{% for team in workspace_teams %}<a href="{{ url_for('staff_hub',team_id=team.id) }}">{{ team.name }}</a>{% endfor %}<a href="{{ url_for('teams') }}">Manage / create teams</a></details>
         <nav aria-label="Main navigation" class="main-nav">
             <span class="nav-label">WORKSPACE</span>
@@ -34,7 +34,7 @@
         {% else %}<p class="muted small">Your next idea starts here.</p>{% endfor %}
         </div>
         <div class="sidebar-bottom"><div class="sidebar-note"><span class="spark">✦</span><strong>Small steps. Real progress.</strong><p>Give your next idea somewhere to grow.</p></div>
-        <div class="user-row"><span class="avatar">{{ g.user.username[:1]|upper }}</span><span class="username">{{ g.user.username }}<small>DevQuest account</small></span>
+        <div class="user-row"><span class="avatar">{{ g.user.username[:1]|upper }}</span><span class="username">{{ g.user.username }}<small>Forgentric account</small></span>
         <form action="{{ url_for('logout') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="icon-button" title="Sign out" aria-label="Sign out">↪</button></form></div></div>
     </aside>
     <div class="workspace">
@@ -43,7 +43,7 @@
 {% else %}<main id="main-content" class="public-page">{% endif %}
 {% for category,message in get_flashed_messages(with_categories=true) %}<div class="notice {{ category }}" role="status">{{ message }}</div>{% endfor %}
 {% block content %}{% endblock %}
-{% if g.user %}</main><footer class="app-footer"><a href="{{ url_for('about') }}">About DevQuest ↗</a><span>DevQuest · Game development workspace</span></footer></div></div>{% else %}</main>{% endif %}
+{% if g.user %}</main><footer class="app-footer"><a href="{{ url_for('about') }}">About Forgentric ↗</a><span>Forgentric · Game development workspace</span></footer></div></div>{% else %}</main>{% endif %}
 <div id="live-status" class="sr-only" aria-live="polite"></div>
 </body>
 </html>

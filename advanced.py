@@ -1,4 +1,4 @@
-"""DevQuest developer workspace extensions. All project access is checked in app.py."""
+"""Forgentric developer workspace extensions. All project access is checked in app.py."""
 import calendar
 import io
 import json
@@ -51,7 +51,7 @@ def fetch_repository(repo):
     opener = build_opener(NoRedirect())
     def get(path):
         req = Request("https://api.github.com/repos/" + repo + path,
-                      headers={"Accept":"application/vnd.github+json", "User-Agent":"DevQuest/2.1"})
+                      headers={"Accept":"application/vnd.github+json", "User-Agent":"Forgentric/2.1"})
         with opener.open(req, timeout=5) as response:
             data = response.read(1_000_001)
             if len(data) > 1_000_000:
@@ -338,7 +338,7 @@ def install(app, get_db, login_required, accessible_project, editable, own_proje
             with closing(sqlite3.connect(source.as_uri()+"?mode=ro",uri=True)) as src:
                 if src.execute("PRAGMA integrity_check").fetchone()[0]!="ok": raise ValueError("Invalid database.")
                 tables={r[0] for r in src.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-                if not {"users","projects","tasks","milestones"}.issubset(tables): raise ValueError("Not a DevQuest database.")
+                if not {"users","projects","tasks","milestones"}.issubset(tables): raise ValueError("Not a Forgentric database.")
                 fd=os.open(dest,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
                 created=True
                 os.close(fd)
@@ -346,4 +346,4 @@ def install(app, get_db, login_required, accessible_project, editable, own_proje
         except Exception as exc:
             if created: dest.unlink(missing_ok=True)
             raise click.ClickException(str(exc)) from exc
-        click.echo("Restored to a new file. Stop DevQuest before replacing its live database; keep the original as a backup, then restart.")
+        click.echo("Restored to a new file. Stop Forgentric before replacing its live database; keep the original as a backup, then restart.")

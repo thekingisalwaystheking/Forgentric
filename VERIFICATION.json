@@ -1,7 +1,7 @@
 {
-  "release": "DevQuest 3.0.0",
+  "release": "Forgentric 3.0.1",
   "verified": {
-    "automated_tests": "35 local regression tests (31 previous plus 4 staff workspace tests)",
+    "automated_tests": "Regression suite including staff workspace tests",
     "python_runtime": "3.12",
     "javascript_syntax": "app.js checked",
     "team_features": "Membership checks, delegated managers, work reviews, time privacy, wiki version conflicts, update digest",

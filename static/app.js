@@ -96,10 +96,10 @@ if (layouts.length && atlas) {
         atlas.classList.toggle("list-layout", layout === "list");
         layouts.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.layout === layout)));
     }
-    try { applyLayout(localStorage.getItem("devquest-layout") === "list" ? "list" : "grid"); } catch { applyLayout("grid"); }
+    try { applyLayout((localStorage.getItem("forgentric-layout") || localStorage.getItem("devquest-layout")) === "list" ? "list" : "grid"); } catch { applyLayout("grid"); }
     layouts.forEach(button => button.addEventListener("click", () => {
         applyLayout(button.dataset.layout);
-        try { localStorage.setItem("devquest-layout", button.dataset.layout); } catch {}
+        try { localStorage.setItem("forgentric-layout", button.dataset.layout); } catch {}
     }));
 }
 

@@ -12,7 +12,7 @@ from pathlib import Path
 from app import create_app
 
 
-class DevQuestTests(unittest.TestCase):
+class ForgentricTests(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
         self.database = str(Path(self.directory.name) / "test.sqlite")
@@ -191,7 +191,7 @@ class DevQuestTests(unittest.TestCase):
         self.assertEqual(second.exit_code, 0, second.output)
         self.assertIn("No data was changed", second.output)
         self.post("/logout", follow=True)
-        self.post("/login", {"username": "demo", "password": "DevQuestDemo!2026"}, follow=True)
+        self.post("/login", {"username": "demo", "password": "ForgentricDemo!2026"}, follow=True)
         for path in ("/", "/projects", "/tasks", "/projects/new", "/tasks/new"):
             self.assertEqual(self.client.get(path).status_code, 200, path)
 

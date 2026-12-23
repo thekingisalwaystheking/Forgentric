@@ -19,9 +19,9 @@ jobs:
         run: ./build_windows.ps1
       - uses: actions/upload-artifact@v4
         with:
-          name: DevQuest-Windows-x64
+          name: Forgentric-Windows-x64
           path: |
-            dist/DevQuest.exe
+            dist/Forgentric.exe
             dist/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
@@ -37,7 +37,7 @@ jobs:
       - run: python scripts/capture_readme.py
       - uses: actions/upload-artifact@v4
         with:
-          name: DevQuest-readme-screenshots
+          name: Forgentric-readme-screenshots
           path: docs/screenshots/*.png
           if-no-files-found: error
   publish-release:
@@ -47,18 +47,18 @@ jobs:
     permissions:
       contents: write
     concurrency:
-      group: devquest-release
+      group: forgentric-release
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: DevQuest-Windows-x64
+          name: Forgentric-Windows-x64
           path: release
       - uses: actions/download-artifact@v4
         if: needs.screenshots.result == 'success'
         with:
-          name: DevQuest-readme-screenshots
+          name: Forgentric-readme-screenshots
           path: docs/screenshots
       - name: Publish the requested version, only once
         env:
@@ -82,13 +82,13 @@ jobs:
             git add docs/screenshots/*.png
           fi
           if ! git diff --cached --quiet; then
-            git commit -m "Add verified DevQuest $version UI screenshots"
+            git commit -m "Add verified Forgentric $version UI screenshots"
             git push origin HEAD:main || echo "::warning::Screenshot commit could not be pushed; see screenshot artifact."
           fi
-          mv release/DevQuest.exe "release/DevQuest-$version-Windows-x64.exe"
-          (cd release && sha256sum "DevQuest-$version-Windows-x64.exe" > SHA256SUMS.txt)
-          assets=("release/DevQuest-$version-Windows-x64.exe" release/SHA256SUMS.txt)
+          mv release/Forgentric.exe "release/Forgentric-$version-Windows-x64.exe"
+          (cd release && sha256sum "Forgentric-$version-Windows-x64.exe" > SHA256SUMS.txt)
+          assets=("release/Forgentric-$version-Windows-x64.exe" release/SHA256SUMS.txt)
           if compgen -G "docs/screenshots/*.png" > /dev/null; then
             assets+=(docs/screenshots/*.png)
           fi
-          gh release create "$tag" --target "$SOURCE_SHA" --title "DevQuest $version — Organization Workspace" --notes-file RELEASE_NOTES.md "${assets[@]}"
+          gh release create "$tag" --target "$SOURCE_SHA" --title "Forgentric $version — A new identity" --notes-file RELEASE_NOTES.md "${assets[@]}"

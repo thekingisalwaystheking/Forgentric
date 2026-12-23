@@ -1,4 +1,4 @@
-name: DevQuest tests
+name: Forgentric tests
 on:
   push:
   pull_request:

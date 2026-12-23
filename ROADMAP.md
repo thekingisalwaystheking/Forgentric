@@ -1,4 +1,4 @@
-# DevQuest roadmap
+# Forgentric roadmap
 
 An open-source self-hostable development workspace for solo developers and small studios.
 

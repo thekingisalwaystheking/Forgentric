@@ -8,6 +8,6 @@
 6. Use Analytics and CSV export to verify results. In Settings, change your password if needed.
 7. Run `python -m unittest discover -s tests -v`.
 
-For local demonstration only, `flask --app app seed-demo` creates username `demo` with password `DevQuestDemo!2026`. Never seed this account on public servers.
+For local demonstration only, `flask --app app seed-demo` creates username `demo` with password `ForgentricDemo!2026`. Never seed this account on public servers.
 
 Windows builds: run `./build_windows.ps1` on Windows or dispatch the Build Windows executable workflow. Download the resulting verified executable artifact when CI passes.

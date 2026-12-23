@@ -59,4 +59,4 @@ jobs:
           archive_build 2.0.0 92fbdc5a0ccdb90775f1715594b441d14387f9a8 50967318038 'DevQuest v2.0.0 — Interactive redesign & teams'
           archive_build 2.0.1 f2dc8eea72f7a106aff5f1ea823bf8df827cd174 50970266482 'DevQuest v2.0.1 — Mobile optimization'
           archive_build 2.1.0 db8e6920e3e7041c81ba509f4fc42414b6019df9 50991557733 'DevQuest v2.1.0 — Developer Workspace'
-          echo "Historical archives published; v3.0.0 remains latest."
+          echo "Historical archives published; existing current release remains latest."

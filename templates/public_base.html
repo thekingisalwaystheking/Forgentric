@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#080e14">
-<meta name="description" content="DevQuest is an open-source game development planner. Organise projects, track milestones, collaborate and ship.">
-<title>{% block title %}DevQuest — Build what comes next{% endblock %}</title>
+<meta name="description" content="Forgentric is an open-source game development planner. Organise projects, track milestones, collaborate and ship.">
+<title>{% block title %}Forgentric — Build what comes next{% endblock %}</title>
 <link rel="icon" href="{{ url_for('static', filename='icon.svg') }}" type="image/svg+xml">
 <link rel="stylesheet" href="{{ url_for('static', filename='public.css') }}">
 <script src="{{ url_for('static', filename='public.js') }}" defer></script>
@@ -15,7 +15,7 @@
 <a class="skip-link" href="#main-content">Skip to content</a>
 <header class="marketing-nav">
   <div class="nav-inner">
-    <a href="{{ url_for('dashboard') if not g.user else url_for('about') }}" class="mark" aria-label="DevQuest home"><span class="dq-mark">D<span>Q</span></span>DevQuest<span class="brand-point">.</span></a>
+    <a href="{{ url_for('dashboard') if not g.user else url_for('about') }}" class="mark" aria-label="Forgentric home"><span class="fg-mark">F<span>G</span></span>Forgentric<span class="brand-point">.</span></a>
     <nav aria-label="Public navigation"><a href="{{ url_for('about') }}#journey">How it works</a><a href="{{ url_for('about') }}#features">Features</a><a href="{{ url_for('about') }}#about">About</a><a href="https://github.com/thekingisalwaystheking/devquest" target="_blank" rel="noopener">GitHub ↗</a></nav>
     <div class="nav-actions">
     {% if g.user %}<a class="m-button primary" href="{{ url_for('dashboard') }}">Workspace ↗</a>{% else %}<a class="nav-login" href="{{ url_for('login') }}">Log in</a><a class="m-button primary small" href="{{ url_for('register') }}">Get started <span aria-hidden="true">↗</span></a>{% endif %}
@@ -26,6 +26,6 @@
 {% for category,message in get_flashed_messages(with_categories=true) %}<div class="public-notice {{ category }}" role="status">{{ message }}</div>{% endfor %}
 {% block content %}{% endblock %}
 </main>
-<footer class="marketing-footer"><div><a class="mark" href="{{ url_for('about') }}"><span class="dq-mark">D<span>Q</span></span>DevQuest<span class="brand-point">.</span></a><p>Made for people who make games.</p></div><div class="footer-links"><a href="{{ url_for('about') }}#about">About</a><a href="https://github.com/thekingisalwaystheking/devquest" target="_blank" rel="noopener">Source code ↗</a><a href="https://github.com/thekingisalwaystheking/devquest/issues" target="_blank" rel="noopener">Issues ↗</a><a href="{{ url_for('dashboard') if g.user else url_for('login') }}">{{ 'Workspace' if g.user else 'Log in' }}</a></div><small>© 2026 Manan Yadav. DevQuest.</small></footer>
+<footer class="marketing-footer"><div><a class="mark" href="{{ url_for('about') }}"><span class="fg-mark">F<span>G</span></span>Forgentric<span class="brand-point">.</span></a><p>Made for people who make games.</p></div><div class="footer-links"><a href="{{ url_for('about') }}#about">About</a><a href="https://github.com/thekingisalwaystheking/devquest" target="_blank" rel="noopener">Source code ↗</a><a href="https://github.com/thekingisalwaystheking/devquest/issues" target="_blank" rel="noopener">Issues ↗</a><a href="{{ url_for('dashboard') if g.user else url_for('login') }}">{{ 'Workspace' if g.user else 'Log in' }}</a></div><small>© 2026 Manan Yadav. Forgentric.</small></footer>
 </body>
 </html>

@@ -1,6 +1,6 @@
 # Security policy
 
-DevQuest is an early-stage open-source project. No public internet deployment is assumed to be security audited.
+Forgentric is an early-stage open-source project. No public internet deployment is assumed to be security audited.
 
 Please report vulnerabilities privately through GitHub's private vulnerability reporting if enabled. If unavailable, request a private reporting channel from the maintainer without including exploit details in a public issue.
 

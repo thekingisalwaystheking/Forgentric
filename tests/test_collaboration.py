@@ -174,7 +174,7 @@ class CollaborationTests(unittest.TestCase):
     def test_v1_schema_migration(self):
         # Simulate the original schema; the migration is additive and can rerun.
         v1=str(Path(self.tmp.name)/"v1.sqlite")
-        sql=Path("schema.sql").read_text().split("-- DevQuest v2 collaboration")[0]
+        sql=Path("schema.sql").read_text().split("-- Forgentric v2 collaboration")[0]
         with closing(sqlite3.connect(v1)) as db, db:
             db.executescript(sql)
             db.execute("INSERT INTO users(username,password_hash) VALUES ('old','hash')")

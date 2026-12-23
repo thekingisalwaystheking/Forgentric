@@ -1,5 +1,5 @@
 {% extends 'public_base.html' %}
-{% block title %}{{ 'Create account' if register else 'Log in' }} · DevQuest{% endblock %}
+{% block title %}{{ 'Create account' if register else 'Log in' }} · Forgentric{% endblock %}
 {% block body_class %}auth-page{% endblock %}
 {% block content %}
 <section class="auth-shell">
@@ -10,9 +10,9 @@
     <p>A workspace built to take your next game from idea to release.</p>
     <div class="auth-mini"><div><span class="doing-dot"></span> Cultivation World <small>EXAMPLE PROJECT</small></div><strong>First playable</strong><span class="auth-mini-track"><i></i></span><small>8 of 12 tasks complete</small></div>
   </div>
-  <div class="auth-content"><a class="back-home" href="{{ url_for('about') }}">← Back to DevQuest</a>
+  <div class="auth-content"><a class="back-home" href="{{ url_for('about') }}">← Back to Forgentric</a>
     <h2>{{ 'Create your account' if register else 'Welcome back.' }}</h2>
-    <p>{{ 'Set up your personal workspace. Share projects when you are ready.' if register else 'Sign in to your DevQuest workspace.' }}</p>
+    <p>{{ 'Set up your personal workspace. Share projects when you are ready.' if register else 'Sign in to your Forgentric workspace.' }}</p>
     <form method="post" class="auth-fields">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <label for="username">Username</label><input id="username" name="username" value="{{ request.form.get('username','') }}" autocomplete="username" placeholder="Your username" required maxlength="30" {% if register %}minlength="3" pattern="[A-Za-z0-9_\-]+" aria-describedby="username-hint"{% endif %}>
@@ -21,7 +21,7 @@
       {% if register %}<small id="password-hint">Use 8–200 characters.</small><label for="confirmation">Confirm password</label><input id="confirmation" type="password" name="confirmation" autocomplete="new-password" required minlength="8" maxlength="200" placeholder="Repeat password">{% endif %}
       <button type="submit" class="m-button primary">{{ 'Create account' if register else 'Log in' }} <span>↗</span></button>
     </form>
-    <p class="auth-switch">{% if register %}Already have an account? <a href="{{ url_for('login') }}">Log in</a>{% else %}New to DevQuest? <a href="{{ url_for('register') }}">Create an account</a>{% endif %}</p>
+    <p class="auth-switch">{% if register %}Already have an account? <a href="{{ url_for('login') }}">Log in</a>{% else %}New to Forgentric? <a href="{{ url_for('register') }}">Create an account</a>{% endif %}</p>
     <p class="auth-private">Your workspace is private until you share a project.</p>
   </div>
 </section>

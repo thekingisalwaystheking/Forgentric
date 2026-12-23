@@ -30,19 +30,23 @@ def get_db():
 
 
 def create_app(test_config=None):
-    # DevQuest 2.0: collaborative workspaces and public product experience.
-    # AI-assisted upgrade; original application and data model retained.
-    data_dir = os.environ.get("DEVQUEST_DATA_DIR")
+    # Forgentric 2.0: collaborative workspaces and public product experience.
+    # Original application and data model retained.
+    data_dir = os.environ.get("FORGENTRIC_DATA_DIR") or os.environ.get("DEVQUEST_DATA_DIR")
     app = Flask(__name__, instance_relative_config=True,
                 instance_path=str(Path(data_dir).expanduser().resolve()) if data_dir else None)
+    legacy_db = Path(app.instance_path) / "devquest.sqlite"
+    database = Path(app.instance_path) / "forgentric.sqlite"
+    if legacy_db.exists() and not database.exists():
+        database = legacy_db
     app.config.from_mapping(
-        DATABASE=str(Path(app.instance_path) / "devquest.sqlite"),
+        DATABASE=str(database),
         SECRET_KEY=os.environ.get("SECRET_KEY"),
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
-        SESSION_COOKIE_SECURE=os.environ.get("DEVQUEST_HTTPS") == "1",
+        SESSION_COOKIE_SECURE=os.environ.get("FORGENTRIC_HTTPS", os.environ.get("DEVQUEST_HTTPS")) == "1",
         MAX_CONTENT_LENGTH=128 * 1024,
-        TRUSTED_HOSTS=os.environ.get("DEVQUEST_TRUSTED_HOSTS", "").split(",") if os.environ.get("DEVQUEST_TRUSTED_HOSTS") else None,
+        TRUSTED_HOSTS=(os.environ.get("FORGENTRIC_TRUSTED_HOSTS") or os.environ.get("DEVQUEST_TRUSTED_HOSTS") or "").split(",") if (os.environ.get("FORGENTRIC_TRUSTED_HOSTS") or os.environ.get("DEVQUEST_TRUSTED_HOSTS")) else None,
     )
     if test_config:
         app.config.update(test_config)
@@ -640,7 +644,7 @@ def create_app(test_config=None):
                       task["due_date"] or "", task["milestone_title"] or "", task["assignee_name"] or ""]
             writer.writerow(["'" + value if value.lstrip().startswith(("=", "+", "-", "@")) else value for value in values])
         return Response(stream.getvalue(), mimetype="text/csv", headers={
-            "Content-Disposition": "attachment; filename=devquest-tasks.csv"
+            "Content-Disposition": "attachment; filename=forgentric-tasks.csv"
         })
 
     @app.get("/teams")
@@ -706,7 +710,7 @@ def create_app(test_config=None):
         db = get_db()
         account = db.execute("SELECT id FROM users WHERE username=?", (username,)).fetchone()
         if not account:
-            flash("No DevQuest account found with that username.", "error")
+            flash("No Forgentric account found with that username.", "error")
         elif db.execute("SELECT 1 FROM team_members WHERE team_id=? AND user_id=?",
                         (team_id, account["id"])).fetchone():
             flash("That account is already a member.", "error")
@@ -836,7 +840,7 @@ def create_app(test_config=None):
             click.echo("The demo account already exists. No data was changed.")
             return
         with db:
-            user_id = db.execute("INSERT INTO users(username,password_hash) VALUES (?,?)", ("demo", generate_password_hash("DevQuestDemo!2026"))).lastrowid
+            user_id = db.execute("INSERT INTO users(username,password_hash) VALUES (?,?)", ("demo", generate_password_hash("ForgentricDemo!2026"))).lastrowid
             p1 = db.execute("INSERT INTO projects(user_id,title,description,engine,due_date) VALUES (?,?,?,?,?)", (user_id, "Cultivation World", "An exploration and progression game. Build a first playable slice before expanding the world.", "Roblox", (date.today()+timedelta(days=21)).isoformat())).lastrowid
             p2 = db.execute("INSERT INTO projects(user_id,title,description,engine) VALUES (?,?,?,?)", (user_id, "Ranked Arena UI", "Make rank progression clear, readable and satisfying.", "Interface design")).lastrowid
             db.execute("INSERT INTO project_designs(project_id,pitch,core_loop,platforms,technical_plan,release_plan) VALUES (?,?,?,?,?,?)",
@@ -854,7 +858,7 @@ def create_app(test_config=None):
             for project_id, milestone_id, title, description, status, priority, days in samples:
                 due = (date.today()+timedelta(days=days)).isoformat() if days else None
                 db.execute("INSERT INTO tasks(project_id,milestone_id,title,description,status,priority,due_date) VALUES (?,?,?,?,?,?,?)", (project_id, milestone_id, title, description, status, priority, due))
-        click.echo("Demo ready. Username: demo | Password: DevQuestDemo!2026")
+        click.echo("Demo ready. Username: demo | Password: ForgentricDemo!2026")
 
     install(app,get_db,login_required,accessible_project,editable,own_project,task_query,access_sql,access_params,valid_date,field)
     def staff_field(*args):
