@@ -2,16 +2,16 @@
 
 All notable Forgentric milestones are listed here. Dates refer to the **original source development commits**, not the date a GitHub Release was subsequently published. Older versions are retrospective archives of actual repository commits and verified builds. Version 1.0.0 is a retrospective name for the original unversioned project.
 
-**Recommended download:** [v3.0.1 — Forgentric rebrand](https://github.com/thekingisalwaystheking/devquest/releases/tag/v3.0.1). Earlier builds are historical snapshots, not supported downgrade paths. Back up your database before changing versions; older releases may not understand newer data schemas.
+**Recommended download:** [v3.0.1 — Forgentric rebrand](https://github.com/thekingisalwaystheking/Forgentric/releases/tag/v3.0.1). Earlier builds are historical snapshots, not supported downgrade paths. Back up your database before changing versions; older releases may not understand newer data schemas.
 
 | Version | Source milestone | Main changes | Distribution |
 | --- | --- | --- | --- |
-| [3.0.1](https://github.com/thekingisalwaystheking/devquest/releases/tag/v3.0.1) | 23 Dec 2026 | New product identity; existing data remains compatible | Windows x64 build workflow |
-| [3.0.0](https://github.com/thekingisalwaystheking/devquest/releases/tag/v3.0.0) | 22 Dec 2026 | Organization and staff workspaces | Windows x64 + SHA-256 |
-| [2.1.0](https://github.com/thekingisalwaystheking/devquest/releases/tag/v2.1.0) | 22 Dec 2026 | Themes, calendar, developer studio | Archived Windows x64 + SHA-256 |
-| [2.0.1](https://github.com/thekingisalwaystheking/devquest/releases/tag/v2.0.1) | 22 Dec 2026 | Mobile layout and scroll interaction improvements | Archived Windows x64 + SHA-256 |
-| [2.0.0](https://github.com/thekingisalwaystheking/devquest/releases/tag/v2.0.0) | 22 Dec 2026 | Interactive redesign, team permissions, desktop packaging | Archived Windows x64 + SHA-256 |
-| [1.0.0](https://github.com/thekingisalwaystheking/devquest/releases/tag/v1.0.0) | 14 Dec 2026 | Original CS50 personal project planner | Source-only archive |
+| [3.0.1](https://github.com/thekingisalwaystheking/Forgentric/releases/tag/v3.0.1) | 23 Dec 2026 | New product identity; existing data remains compatible | Windows x64 build workflow |
+| [3.0.0](https://github.com/thekingisalwaystheking/Forgentric/releases/tag/v3.0.0) | 22 Dec 2026 | Organization and staff workspaces | Windows x64 + SHA-256 |
+| [2.1.0](https://github.com/thekingisalwaystheking/Forgentric/releases/tag/v2.1.0) | 22 Dec 2026 | Themes, calendar, developer studio | Archived Windows x64 + SHA-256 |
+| [2.0.1](https://github.com/thekingisalwaystheking/Forgentric/releases/tag/v2.0.1) | 22 Dec 2026 | Mobile layout and scroll interaction improvements | Archived Windows x64 + SHA-256 |
+| [2.0.0](https://github.com/thekingisalwaystheking/Forgentric/releases/tag/v2.0.0) | 22 Dec 2026 | Interactive redesign, team permissions, desktop packaging | Archived Windows x64 + SHA-256 |
+| [1.0.0](https://github.com/thekingisalwaystheking/Forgentric/releases/tag/v1.0.0) | 14 Dec 2026 | Original CS50 personal project planner | Source-only archive |
 
 ## 3.0.1 — Forgentric rebrand
 
@@ -21,7 +21,7 @@ All notable Forgentric milestones are listed here. Dates refer to the **original
 
 ## 3.0.0 — Organization Workspace
 
-**Source:** [69e0d7d](https://github.com/thekingisalwaystheking/devquest/commit/69e0d7dee0af640aea422a3bfc4f1021ea89ebd4) · [Release](https://github.com/thekingisalwaystheking/devquest/releases/tag/v3.0.0) · 22 Dec 2026
+**Source:** [69e0d7d](https://github.com/thekingisalwaystheking/Forgentric/commit/69e0d7dee0af640aea422a3bfc4f1021ea89ebd4) · [Release](https://github.com/thekingisalwaystheking/Forgentric/releases/tag/v3.0.0) · 22 Dec 2026
 
 ### Added
 - Personal and team workspace switcher, staff dashboards, departments, custom staff titles and availability.
@@ -39,7 +39,7 @@ All notable Forgentric milestones are listed here. Dates refer to the **original
 
 ## 2.1.0 — Developer Workspace
 
-**Source:** [db8e692](https://github.com/thekingisalwaystheking/devquest/commit/db8e6920e3e7041c81ba509f4fc42414b6019df9) · [Release](https://github.com/thekingisalwaystheking/devquest/releases/tag/v2.1.0) · 22 Dec 2026
+**Source:** [db8e692](https://github.com/thekingisalwaystheking/Forgentric/commit/db8e6920e3e7041c81ba509f4fc42414b6019df9) · [Release](https://github.com/thekingisalwaystheking/Forgentric/releases/tag/v2.1.0) · 22 Dec 2026
 
 ### Added
 - Emerald, Light, Midnight, Obsidian and System appearance choices.
@@ -55,7 +55,7 @@ All notable Forgentric milestones are listed here. Dates refer to the **original
 
 ## 2.0.1 — Mobile experience patch
 
-**Source:** [f2dc8ee](https://github.com/thekingisalwaystheking/devquest/commit/f2dc8eea72f7a106aff5f1ea823bf8df827cd174) · [Release](https://github.com/thekingisalwaystheking/devquest/releases/tag/v2.0.1) · 22 Dec 2026
+**Source:** [f2dc8ee](https://github.com/thekingisalwaystheking/Forgentric/commit/f2dc8eea72f7a106aff5f1ea823bf8df827cd174) · [Release](https://github.com/thekingisalwaystheking/Forgentric/releases/tag/v2.0.1) · 22 Dec 2026
 
 ### Changed
 - Improved narrow-screen homepage layout, sticky scroll story and viewport sizing.
@@ -67,7 +67,7 @@ All notable Forgentric milestones are listed here. Dates refer to the **original
 
 ## 2.0.0 — Interactive redesign and collaborative teams
 
-**Source:** [92fbdc5](https://github.com/thekingisalwaystheking/devquest/commit/92fbdc5a0ccdb90775f1715594b441d14387f9a8) · [Release](https://github.com/thekingisalwaystheking/devquest/releases/tag/v2.0.0) · 22 Dec 2026
+**Source:** [92fbdc5](https://github.com/thekingisalwaystheking/Forgentric/commit/92fbdc5a0ccdb90775f1715594b441d14387f9a8) · [Release](https://github.com/thekingisalwaystheking/Forgentric/releases/tag/v2.0.0) · 22 Dec 2026
 
 ### Added
 - Interactive scroll-driven landing and About experience; redesigned signup/login and dashboard.
@@ -81,7 +81,7 @@ All notable Forgentric milestones are listed here. Dates refer to the **original
 
 ## 1.0.0 — Original CS50 project (retrospective source archive)
 
-**Source:** [1a1e4e6](https://github.com/thekingisalwaystheking/devquest/commit/1a1e4e61308b3643284ea072621d11efd87a540c) · [Release](https://github.com/thekingisalwaystheking/devquest/releases/tag/v1.0.0) · 14 Dec 2026
+**Source:** [1a1e4e6](https://github.com/thekingisalwaystheking/Forgentric/commit/1a1e4e61308b3643284ea072621d11efd87a540c) · [Release](https://github.com/thekingisalwaystheking/Forgentric/releases/tag/v1.0.0) · 14 Dec 2026
 
 The original uploaded source was an unversioned personal game-development planner built with Flask, SQLite, HTML, CSS and JavaScript. The version label was assigned retrospectively when documenting the release history.
 

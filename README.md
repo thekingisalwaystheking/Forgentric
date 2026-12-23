@@ -7,11 +7,11 @@
 An open-source, self-hostable workspace for game developers, software teams, and independent creators.
 
 [![MIT License](https://img.shields.io/badge/license-MIT-78eed2)](LICENSE)
-[![Windows release](https://img.shields.io/github/v/release/thekingisalwaystheking/devquest?label=Windows%20release)](https://github.com/thekingisalwaystheking/devquest/releases)
-[![Tests](https://github.com/thekingisalwaystheking/devquest/actions/workflows/ci.yml/badge.svg)](https://github.com/thekingisalwaystheking/devquest/actions/workflows/ci.yml)
+[![Windows release](https://img.shields.io/github/v/release/thekingisalwaystheking/Forgentric?label=Windows%20release)](https://github.com/thekingisalwaystheking/Forgentric/releases)
+[![Tests](https://github.com/thekingisalwaystheking/Forgentric/actions/workflows/ci.yml/badge.svg)](https://github.com/thekingisalwaystheking/Forgentric/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/Python-3.12-blue)](https://www.python.org/)
 
-[Download Windows](https://github.com/thekingisalwaystheking/devquest/releases/latest) · [Version history](CHANGELOG.md) · [Features](#what-you-can-build) · [Quick start](#quick-start) · [Roadmap](ROADMAP.md)
+[Download Windows](https://github.com/thekingisalwaystheking/Forgentric/releases/latest) · [Version history](CHANGELOG.md) · [Features](#what-you-can-build) · [Quick start](#quick-start) · [Roadmap](ROADMAP.md)
 
 </div>
 
@@ -25,12 +25,12 @@ Forgentric grew from a CS50 personal planner into a collaborative developer work
 
 | Version | Milestone |
 | --- | --- |
-| [3.0.1 — current](https://github.com/thekingisalwaystheking/devquest/releases/tag/v3.0.1) | Forgentric rebrand and compatibility |
-| [3.0.0](https://github.com/thekingisalwaystheking/devquest/releases/tag/v3.0.0) | Organization and staff management |
-| [2.1.0](https://github.com/thekingisalwaystheking/devquest/releases/tag/v2.1.0) | Themes, calendar, developer studio |
-| [2.0.1](https://github.com/thekingisalwaystheking/devquest/releases/tag/v2.0.1) | Mobile responsiveness |
-| [2.0.0](https://github.com/thekingisalwaystheking/devquest/releases/tag/v2.0.0) | Interactive redesign and collaborative teams |
-| [1.0.0](https://github.com/thekingisalwaystheking/devquest/releases/tag/v1.0.0) | Original CS50 source (retrospective label) |
+| [3.0.1 — current](https://github.com/thekingisalwaystheking/Forgentric/releases/tag/v3.0.1) | Forgentric rebrand and compatibility |
+| [3.0.0](https://github.com/thekingisalwaystheking/Forgentric/releases/tag/v3.0.0) | Organization and staff management |
+| [2.1.0](https://github.com/thekingisalwaystheking/Forgentric/releases/tag/v2.1.0) | Themes, calendar, developer studio |
+| [2.0.1](https://github.com/thekingisalwaystheking/Forgentric/releases/tag/v2.0.1) | Mobile responsiveness |
+| [2.0.0](https://github.com/thekingisalwaystheking/Forgentric/releases/tag/v2.0.0) | Interactive redesign and collaborative teams |
+| [1.0.0](https://github.com/thekingisalwaystheking/Forgentric/releases/tag/v1.0.0) | Original CS50 source (retrospective label) |
 
 Earlier releases are preserved as historical snapshots; **use the latest version** for normal use. Version 1.0.0 is source-only, while versions 2.x and 3.x include verified Windows x64 builds.
 
@@ -81,7 +81,7 @@ Screenshots are captured from the actual application with a disposable fictional
 
 ### Windows desktop
 
-1. Go to [Releases](https://github.com/thekingisalwaystheking/devquest/releases) and download the versioned Windows x64 executable and SHA256SUMS.txt.
+1. Go to [Releases](https://github.com/thekingisalwaystheking/Forgentric/releases) and download the versioned Windows x64 executable and SHA256SUMS.txt.
 2. Verify the file checksum with PowerShell: `Get-FileHash .\Forgentric-3.0.1-Windows-x64.exe -Algorithm SHA256`.
 3. Run the executable, which starts a loopback-only server and opens Forgentric in your browser.
 4. Create your account. New installs store data under `%LOCALAPPDATA%\Forgentric`; existing installations continue using their original data folder.
@@ -93,7 +93,7 @@ The executable is unsigned and may trigger a Windows reputation warning. Verify 
 Python 3.12 recommended.
 
 ```sh
-git clone https://github.com/thekingisalwaystheking/devquest.git forgentric
+git clone https://github.com/thekingisalwaystheking/Forgentric.git forgentric
 cd forgentric
 python -m venv .venv
 # Windows: .venv\Scripts\Activate.ps1

@@ -16,7 +16,7 @@
 <header class="marketing-nav">
   <div class="nav-inner">
     <a href="{{ url_for('dashboard') if not g.user else url_for('about') }}" class="mark" aria-label="Forgentric home"><span class="fg-mark">F<span>G</span></span>Forgentric<span class="brand-point">.</span></a>
-    <nav aria-label="Public navigation"><a href="{{ url_for('about') }}#journey">How it works</a><a href="{{ url_for('about') }}#features">Features</a><a href="{{ url_for('about') }}#about">About</a><a href="https://github.com/thekingisalwaystheking/devquest" target="_blank" rel="noopener">GitHub ↗</a></nav>
+    <nav aria-label="Public navigation"><a href="{{ url_for('about') }}#journey">How it works</a><a href="{{ url_for('about') }}#features">Features</a><a href="{{ url_for('about') }}#about">About</a><a href="https://github.com/thekingisalwaystheking/Forgentric" target="_blank" rel="noopener">GitHub ↗</a></nav>
     <div class="nav-actions">
     {% if g.user %}<a class="m-button primary" href="{{ url_for('dashboard') }}">Workspace ↗</a>{% else %}<a class="nav-login" href="{{ url_for('login') }}">Log in</a><a class="m-button primary small" href="{{ url_for('register') }}">Get started <span aria-hidden="true">↗</span></a>{% endif %}
     </div>
@@ -26,6 +26,6 @@
 {% for category,message in get_flashed_messages(with_categories=true) %}<div class="public-notice {{ category }}" role="status">{{ message }}</div>{% endfor %}
 {% block content %}{% endblock %}
 </main>
-<footer class="marketing-footer"><div><a class="mark" href="{{ url_for('about') }}"><span class="fg-mark">F<span>G</span></span>Forgentric<span class="brand-point">.</span></a><p>Made for people who make games.</p></div><div class="footer-links"><a href="{{ url_for('about') }}#about">About</a><a href="https://github.com/thekingisalwaystheking/devquest" target="_blank" rel="noopener">Source code ↗</a><a href="https://github.com/thekingisalwaystheking/devquest/issues" target="_blank" rel="noopener">Issues ↗</a><a href="{{ url_for('dashboard') if g.user else url_for('login') }}">{{ 'Workspace' if g.user else 'Log in' }}</a></div><small>© 2026 Manan Yadav. Forgentric.</small></footer>
+<footer class="marketing-footer"><div><a class="mark" href="{{ url_for('about') }}"><span class="fg-mark">F<span>G</span></span>Forgentric<span class="brand-point">.</span></a><p>Made for people who make games.</p></div><div class="footer-links"><a href="{{ url_for('about') }}#about">About</a><a href="https://github.com/thekingisalwaystheking/Forgentric" target="_blank" rel="noopener">Source code ↗</a><a href="https://github.com/thekingisalwaystheking/Forgentric/issues" target="_blank" rel="noopener">Issues ↗</a><a href="{{ url_for('dashboard') if g.user else url_for('login') }}">{{ 'Workspace' if g.user else 'Log in' }}</a></div><small>© 2026 Manan Yadav. Forgentric.</small></footer>
 </body>
 </html>
