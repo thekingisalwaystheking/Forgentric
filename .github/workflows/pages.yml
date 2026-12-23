@@ -1,0 +1,48 @@
+name: Deploy Forgentric public website
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'templates/landing.html'
+      - 'templates/public_base.html'
+      - 'static/public.css'
+      - 'static/public.js'
+      - 'static/icon.svg'
+      - 'scripts/build_public_site.py'
+      - 'tests/test_public_site.py'
+      - 'requirements.txt'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: forgentric-pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -p test_public_site.py -v
+      - run: python scripts/build_public_site.py --output dist/pages
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/pages
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

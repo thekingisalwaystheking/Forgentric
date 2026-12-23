@@ -11,7 +11,7 @@ An open-source, self-hostable workspace for game developers, software teams, and
 [![Tests](https://github.com/thekingisalwaystheking/Forgentric/actions/workflows/ci.yml/badge.svg)](https://github.com/thekingisalwaystheking/Forgentric/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/Python-3.12-blue)](https://www.python.org/)
 
-[Download Windows](https://github.com/thekingisalwaystheking/Forgentric/releases/latest) · [Version history](CHANGELOG.md) · [Features](#what-you-can-build) · [Quick start](#quick-start) · [Roadmap](ROADMAP.md)
+[Official website](https://thekingisalwaystheking.github.io/Forgentric/) · [Download Windows](https://github.com/thekingisalwaystheking/Forgentric/releases/latest) · [Version history](CHANGELOG.md) · [Features](#what-you-can-build) · [Quick start](#quick-start) · [Roadmap](ROADMAP.md)
 
 </div>
 
@@ -76,6 +76,10 @@ Emerald (original), Light, Midnight, Obsidian and System themes; accent presets,
 </details>
 
 Screenshots are captured from the actual application with a disposable fictional demo database by [the screenshot script](scripts/capture_readme.py); no production information is included.
+
+## Public website
+
+Visit the [interactive Forgentric homepage](https://thekingisalwaystheking.github.io/Forgentric/) for a product tour, example board and download links. The site is built from the same homepage templates as the application. GitHub Pages serves only the public static site; accounts, projects and team workspaces run in the desktop application or a separately hosted Flask server.
 
 ## Quick start
 
