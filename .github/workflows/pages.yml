@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'website/**'
       - 'templates/landing.html'
       - 'templates/public_base.html'
       - 'static/public.css'

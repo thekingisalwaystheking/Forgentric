@@ -15,7 +15,9 @@ An open-source, self-hostable workspace for game developers, software teams, and
 
 </div>
 
-![Forgentric interactive product homepage](docs/screenshots/homepage.png)
+**[Explore the interactive Forgentric homepage](https://thekingisalwaystheking.github.io/Forgentric/)** — follow the scroll-driven journey from Origin to Ship and try the interactive sample workflow. The Windows application and self-hosted dashboard are unchanged.
+
+[Previous homepage screenshot](docs/screenshots/homepage.png) (historical design).
 
 Forgentric, originally named DevQuest, began as Manan Yadav's CS50 final project. It grew into a collaborative developer workspace that combines project planning, game design, team management, and release preparation in one application. It retains the original Python, Flask, SQLite and JavaScript architecture and does not require a paid subscription.
 
