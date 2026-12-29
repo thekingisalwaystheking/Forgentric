@@ -1,25 +1,119 @@
 {% extends 'base.html' %}
-{% block content %}
-<div class="dashboard-head">
-  <div class="dashboard-welcome"><p class="dashboard-kicker"><span class="status-dot"></span> Workspace overview</p><h1>Let's make progress<span>.</span></h1><p>Welcome back, {{ g.user.username }}. Here is what your development workspace looks like today.</p><div class="dashboard-actions"><a class="button primary" href="{{ url_for('project_new') }}">+ New project</a><a class="button secondary" href="{{ url_for('task_new') }}">+ Add task</a><a class="text-link" href="{{ url_for('teams') }}">Teams ↗</a></div></div>
-  <div class="dashboard-visual"><div class="dashboard-ring" style="--completion:{{ progress }}%"><div><span>Completion</span><strong>{{ progress }}<small>%</small></strong></div></div><div><h2>{{ completed }} of {{ total }} tasks done</h2><p>{{ doing }} in progress · {{ total-completed-doing }} to do</p><a class="text-link" href="{{ url_for('analytics') }}">Open analytics ↗</a></div></div>
+{% block title %}Overview{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static',filename='dashboard.css') }}">
+<script src="{{ url_for('static',filename='dashboard.js') }}" defer></script>
+{% endblock %}
+{% macro task_row(task, checked=false) %}
+<div class="fg-task {{ 'is-done' if task.status=='done' else '' }}">
+  {% if task.can_edit %}<button class="fg-check" data-task-status="{{ url_for('task_status',task_id=task.id) }}" data-next-status="{{ 'todo' if task.status=='done' else 'done' }}" aria-label="{{ 'Reopen' if task.status=='done' else 'Complete' }} {{ task.title }}" aria-pressed="{{ 'true' if task.status=='done' else 'false' }}">{{ '✓' if task.status=='done' else '' }}</button>{% else %}<span class="fg-check readonly">{{ '✓' if task.status=='done' else '·' }}</span>{% endif %}
+  <a class="fg-task-main" href="{{ url_for('task_edit',task_id=task.id) if task.can_edit else url_for('project_detail',project_id=task.project_id) }}"><strong>{{ task.title }}</strong><small>{{ task.project_title }}{% if task.scheduled_time %} · {{ task.scheduled_time }}{% endif %}</small></a>
+  <span class="fg-task-tag {{ 'warning' if task.priority=='high' else '' }}">{{ task.priority|capitalize }}</span>
 </div>
-<section class="stats-grid dashboard-metrics" aria-label="Workspace summary">
-  <div class="stat panel"><div class="stat-label"><span>Active projects</span><b>▣</b></div><strong>{{ projects|length }}</strong><p>{{ shared_count }} shared projects</p></div>
-  <div class="stat panel"><div class="stat-label"><span>Open tasks</span><b>◷</b></div><strong>{{ total-completed }}</strong><p>{{ doing }} in progress</p></div>
-  <div class="stat panel"><div class="stat-label"><span>Overdue tasks</span><b>!</b></div><strong>{{ overdue }}</strong><p>Across active projects</p></div>
-  <div class="stat panel"><div class="stat-label"><span>Teams</span><b>◎</b></div><strong>{{ team_count }}</strong><p>{{ assigned_count }} tasks assigned to you</p></div>
-</section>
-<section class="dashboard-projects">
-  <div class="section-heading"><h2>Project atlas <span class="count">{{ projects|length }}</span></h2><div class="dashboard-layout-controls" aria-label="Project view"><button type="button" data-layout="grid" aria-pressed="true">Grid</button><button type="button" data-layout="list" aria-pressed="false">List</button><a class="text-link" href="{{ url_for('projects') }}">View all ↗</a></div></div>
-  {% if projects %}<div class="project-grid" id="dashboard-project-grid">{% include '_project_cards.html' %}</div>{% else %}<div class="empty-state panel dashboard-empty"><div><h2>Every game starts with an idea.</h2><p>Create your first project, establish the game design plan, and add tasks.</p><a class="button primary" href="{{ url_for('project_new') }}">Create your first project ↗</a></div><span aria-hidden="true" class="empty-orb">FG.</span></div>{% endif %}
-</section>
-<div class="dashboard-bottom dashboard-panels">
-<section class="panel dashboard-panel"><div class="section-heading"><h2>Coming up</h2><a class="text-link" href="{{ url_for('tasks') }}">All tasks ↗</a></div>
-{% for task in upcoming %}<a class="activity-row" href="{{ url_for('task_edit', task_id=task.id) if task.can_edit else url_for('project_detail', project_id=task.project_id) }}"><span class="task-check">○</span><span class="activity-title"><strong>{{ task.title }}</strong><small>{{ task.project_title }}</small></span><span class="date-label {{ 'overdue' if task.due_date < today else '' }}">{{ task.due_date }}</span></a>{% else %}<div class="quiet-empty">No open deadlines. Add a due date when you need one.</div>{% endfor %}</section>
-<section class="panel dashboard-panel"><div class="section-heading"><h2>Assigned to you</h2><span class="count">{{ assigned_count }}</span></div>
-{% for task in assigned %}<a class="activity-row" href="{{ url_for('task_edit', task_id=task.id) if task.can_edit else url_for('project_detail', project_id=task.project_id) }}"><span class="task-check">◎</span><span class="activity-title"><strong>{{ task.title }}</strong><small>{{ task.project_title }}</small></span><span class="pill {{ task.status }}">{{ statuses[task.status] }}</span></a>{% else %}<div class="quiet-empty">No open tasks assigned to you.</div>{% endfor %}</section>
-<section class="panel dashboard-panel"><div class="section-heading"><h2>Recently added</h2><a class="text-link" href="{{ url_for('tasks') }}">All tasks ↗</a></div>
-{% for task in tasks %}<a class="activity-row" href="{{ url_for('task_edit', task_id=task.id) if task.can_edit else url_for('project_detail', project_id=task.project_id) }}"><span class="task-check {{ task.status }}">{{ '✓' if task.status == 'done' else '○' }}</span><span class="activity-title"><strong>{{ task.title }}</strong><small>{{ task.project_title }}</small></span><span class="pill {{ task.status }}">{{ statuses[task.status] }}</span></a>{% else %}<div class="quiet-empty">No recent tasks yet.</div>{% endfor %}</section>
+{% endmacro %}
+{% block content %}
+<div class="fg-dash" id="fg-dashboard" data-csrf="{{ csrf_token }}" data-preview="{{ url_for('dashboard_command_preview') }}" data-save="{{ url_for('dashboard_command_save') }}">
+  <header class="fg-hero">
+    <div class="fg-hero-copy">
+      <p class="fg-date"><span class="fg-dot"></span> {{ today_label }}</p>
+      <h1 id="fg-greeting">Welcome back, {{ g.user.username }}.</h1>
+      <p class="fg-hero-subtitle">Let's make progress.</p>
+      <div class="fg-hero-actions"><a href="{{ url_for('project_new') }}" class="fg-btn fg-primary">＋ New project</a><a href="{{ url_for('task_new') }}" class="fg-btn fg-outline">＋ Add task</a><a href="{{ url_for('dashboard_widgets') }}" class="fg-btn fg-outline">⊞ Widgets</a></div>
+    </div>
+    <div class="fg-score">
+      <div class="fg-ring" style="--score:{{ progress }}%"><div><strong>{{ progress }}<small>%</small></strong><span>Current score</span></div></div>
+      <div class="fg-growth"><small>Growth points</small><strong>{{ completed*10 }} <span>XP</span></strong><span>{{ completed }} completed tasks · 10 XP each</span></div>
+    </div>
+  </header>
+
+  <section class="fg-command fg-panel" aria-labelledby="command-title">
+    <div class="fg-command-title"><span class="fg-command-icon">✦</span><div><h2 id="command-title">Quick capture</h2><p>Describe what you want to do. Forgentric turns it into tasks.</p></div><span class="fg-offline"><span class="fg-dot"></span> No AI API required</span></div>
+    {% if writable_projects %}
+    <form id="fg-command-form" class="fg-command-form"><label class="sr-only" for="fg-command-input">Describe tasks</label><textarea id="fg-command-input" rows="2" maxlength="1200" required placeholder="Build the cultivation system this morning, then test audio tomorrow at 4 PM…"></textarea><button class="fg-btn fg-primary" type="submit" id="fg-parse">Create tasks <span aria-hidden="true">↗</span></button></form>
+    <div class="fg-suggestions"><span>Try:</span><button type="button" data-example="Fix the latest bug tomorrow at 4 PM, then test the build next Monday">Plan a work session</button><button type="button" data-example="Review the roadmap today, then update documentation tomorrow">Create multiple tasks</button><button type="button" data-example="Test the release today at 6 PM high priority">Set a deadline</button></div>
+    <div id="fg-command-feedback" role="status" aria-live="polite"></div>
+    <div class="fg-drafts" id="fg-drafts" hidden><div class="fg-widget-heading"><div><h3>Review suggested tasks</h3><p>Edit any detail before saving.</p></div><button type="button" class="fg-btn fg-outline" id="fg-clear">Cancel</button></div><div id="fg-draft-rows"></div><button type="button" class="fg-btn fg-primary" id="fg-save">Add tasks to planner</button></div>
+    {% else %}<p class="fg-empty">Create your first project to start capturing tasks.</p><a href="{{ url_for('project_new') }}" class="fg-btn fg-primary">Create a project</a>{% endif %}
+    <template id="fg-project-options"><option value="">Choose project</option>{% for p in writable_projects %}<option value="{{ p.id }}">{{ p.title }}</option>{% endfor %}</template>
+  </section>
+
+  <div class="fg-metrics" aria-label="Workspace metrics">
+    {% for label,value,detail,symbol in [('Active projects',projects|length,shared_count|string+' shared','▣'),('Open tasks',total-completed,doing|string+' in progress','◷'),('Overdue',overdue,'Across active projects','!'),('Teams',team_count,assigned_count|string+' assigned to you','◎')] %}
+      <article class="fg-panel fg-metric"><div><small>{{ label }}</small><strong>{{ value }}</strong><span>{{ detail }}</span></div><span class="fg-metric-icon {{ 'alert' if label=='Overdue' and overdue else '' }}">{{ symbol }}</span></article>
+    {% endfor %}
+  </div>
+
+  <div class="fg-workspace-head"><div><h2>Your workspace</h2><p>Live progress from your active projects</p></div><a class="fg-btn fg-outline" href="{{ url_for('dashboard_widgets') }}">⊞ Customize widgets</a></div>
+  <div class="fg-widget-grid">
+  {% for key in widget_keys %}
+    {% if key=='today' %}
+      <section class="fg-panel fg-widget fg-today">
+        <div class="fg-widget-heading"><div><h2>Daily plan</h2><p>{{ selected_label }}</p></div><a href="{{ url_for('calendar_page') }}" class="fg-link">Calendar ↗</a></div>
+        <div class="fg-week-nav"><a href="{{ url_for('dashboard',day=prev_week) }}" aria-label="Previous week">‹</a><div class="fg-week-days">{% for d in days %}<a href="{{ url_for('dashboard',day=d.key) }}" class="{{ 'selected' if selected_day==d.key else '' }}" {% if selected_day==d.key %}aria-current="date"{% endif %}><span>{{ d.label }}</span><strong>{{ d.number }}</strong><i class="{{ 'has-tasks' if d.count else '' }}"></i></a>{% endfor %}</div><a href="{{ url_for('dashboard',day=next_week) }}" aria-label="Next week">›</a></div>
+        <div class="fg-daily-progress"><span>{{ day_done }} / {{ day_tasks|length }} completed</span><span>{{ (day_done/day_tasks|length*100)|round|int if day_tasks else 0 }}%</span></div>
+        <div class="fg-track"><i style="--fill:{{ (day_done/day_tasks|length*100)|round|int if day_tasks else 0 }}%"></i></div>
+        <div class="fg-task-list">{% for task in day_tasks %}{{ task_row(task) }}{% else %}<p class="fg-empty">Nothing scheduled for this day.</p>{% endfor %}</div>
+        {% if inbox %}<div class="fg-inbox"><h3>Unscheduled</h3>{% for task in inbox %}{{ task_row(task) }}{% endfor %}</div>{% endif %}
+      </section>
+    {% elif key=='weekly' %}
+      <section class="fg-panel fg-widget fg-weekly">
+        <div class="fg-widget-heading"><div><h2>Weekly progress</h2><p>Last 7 days</p></div><a class="fg-link" href="{{ url_for('analytics') }}">Analytics ↗</a></div>
+        <div class="fg-chart-summary"><strong>{{ week|sum(attribute='completed') }}</strong><span>tasks completed<br><small>{{ week|sum(attribute='created') }} tasks created</small></span></div>
+        <div class="fg-plot" role="img" aria-label="Daily task creation and recorded completion for the last seven days">
+          {% for d in week %}<div class="fg-bar-day" title="{{ d.day }}: {{ d.created }} created, {{ d.completed }} completed"><div class="fg-pair"><i class="created" style="--bar:{{ 100*d.created/max_week }}%"></i><i class="completed" style="--bar:{{ 100*d.completed/max_week }}%"></i></div><span>{{ d.label }}</span><small>{{ d.completed }}</small></div>{% endfor %}
+        </div>
+        <div class="fg-legend"><span><i class="created"></i> Created</span><span><i class="completed"></i> Completed</span></div>
+        <p class="fg-footnote">Only recorded completions are shown; older completion dates are not reconstructed.</p>
+      </section>
+    {% elif key=='projects' %}
+      <section class="fg-panel fg-widget fg-atlas">
+        <div class="fg-widget-heading"><div><h2>Project atlas</h2><p>{{ projects|length }} active projects</p></div><div class="fg-widget-actions"><div class="dashboard-layout-controls"><button type="button" data-layout="grid" aria-pressed="true">Grid</button><button type="button" data-layout="list" aria-pressed="false">List</button></div><a class="fg-link" href="{{ url_for('projects') }}">All projects ↗</a></div></div>
+        {% if projects %}<div class="project-grid" id="dashboard-project-grid">{% include '_project_cards.html' %}</div>{% else %}<div class="fg-empty">Your project atlas is empty. <a href="{{ url_for('project_new') }}" class="fg-link">Create a project ↗</a></div>{% endif %}
+      </section>
+    {% elif key=='map' %}
+      <section class="fg-panel fg-widget fg-map-widget">
+        <div class="fg-widget-heading"><div><h2>Project map</h2><p>Explore your active workspace</p></div><a href="{{ url_for('projects') }}" class="fg-link">View all ↗</a></div>
+        {% if projects %}<div class="fg-map" data-nodes="{{ [projects|length,6]|min }}">
+          <div class="fg-map-hub"><span>FG</span><small>{{ projects|length }} projects</small></div>
+          {% for p in projects[:6] %}{% set pct=(100*p.done_count/p.task_count)|round|int if p.task_count else 0 %}<div class="fg-spoke spoke-{{ loop.index }}"></div><a class="fg-node node-{{ loop.index }}" href="{{ url_for('project_detail',project_id=p.id) }}" title="{{ p.title }} — {{ pct }}% complete"><div class="fg-node-orb" style="--score:{{ pct }}%"><span>{{ p.title[:1]|upper }}</span></div><strong>{{ p.title }}</strong><small>{{ pct }}%</small></a>{% endfor %}
+        </div>{% if projects|length>6 %}<p class="fg-footnote">{{ projects|length-6 }} more projects in your atlas.</p>{% endif %}{% else %}<p class="fg-empty">Add projects to see your workspace map.</p>{% endif %}
+      </section>
+    {% elif key=='workload' %}
+      <section class="fg-panel fg-widget fg-workload">
+        <div class="fg-widget-heading"><div><h2>Workload mix</h2><p>Active task distribution</p></div><a href="{{ url_for('analytics') }}" class="fg-link">Analytics ↗</a></div>
+        <div class="fg-workload-main"><div class="fg-workload-ring" style="--done:{{ progress }}%;--doing:{{ doing_end }}%"><div><strong>{{ total }}</strong><small>Total tasks</small></div></div><div class="fg-workload-legend">{% for label,num,kind in [('Done',completed,'done'),('In progress',doing,'doing'),('To do',todo_count,'todo')] %}<div><i class="{{ kind }}"></i><span>{{ label }}</span><b>{{ num }}</b></div>{% endfor %}</div></div>
+        <h3 class="fg-subheading">Open priorities</h3>{% for priority in ['high','medium','low'] %}<div class="fg-priority"><span>{{ priority|capitalize }}</span><div class="fg-track"><i class="{{ priority }}" style="--fill:{{ 100*priorities_count[priority]/(total-completed) if total>completed else 0 }}%"></i></div><b>{{ priorities_count[priority] }}</b></div>{% endfor %}
+      </section>
+    {% elif key=='activity' %}
+      <section class="fg-panel fg-widget fg-activity">
+        <div class="fg-widget-heading"><div><h2>Activity heatmap</h2><p>Project actions over the last 28 days</p></div><a href="{{ url_for('notifications') }}" class="fg-link">Activity ↗</a></div>
+        <div class="fg-chart-summary"><strong>{{ heatmap|sum(attribute='count') }}</strong><span>recorded actions<br><small>Across accessible active projects</small></span></div>
+        <div class="fg-heat-grid" role="list" aria-label="Four weeks of recorded project activity">{% for d in heatmap %}<div role="listitem" class="fg-heat-cell level-{{ d.level }}" title="{{ d.day }}: {{ d.count }} actions" aria-label="{{ d.day }}: {{ d.count }} actions"><span>{{ d.day.split(' ')[0] }}</span></div>{% endfor %}</div>
+        <div class="fg-heat-labels"><span>{{ heatmap[0].day }}</span><span>{{ heatmap[-1].day }}</span></div><div class="fg-heat-legend"><span>Less</span>{% for n in range(5) %}<i class="fg-heat-cell level-{{ n }}"></i>{% endfor %}<span>More</span></div>
+      </section>
+    {% elif key=='team' %}
+      <section class="fg-panel fg-widget">
+        <div class="fg-widget-heading"><div><h2>Team pulse</h2><p>Company and collaborative workspaces</p></div><a href="{{ url_for('teams') }}" class="fg-link">Manage teams ↗</a></div>
+        {% for team in team_pulse %}<a class="fg-team-pulse" href="{{ url_for('staff_hub',team_id=team.id) }}"><div><strong>{{ team.name }}</strong><span class="fg-task-tag">{{ team.role|capitalize }}</span></div><small>{{ team.projects }} projects · {{ team.done }}/{{ team.total }} tasks done</small><div class="fg-track"><i style="--fill:{{ team.progress }}%"></i></div><div><span>{{ team.progress }}% complete</span><span class="{{ 'warning' if team.overdue else '' }}">{{ team.overdue }} overdue</span></div></a>{% else %}<p class="fg-empty">Team workspaces bring colleagues, projects, roles and staff tools together.</p><a href="{{ url_for('teams') }}" class="fg-btn fg-outline">Go to teams ↗</a>{% endfor %}
+      </section>
+    {% elif key=='focus' %}
+      <section class="fg-panel fg-widget fg-focus">
+        <div class="fg-widget-heading"><div><h2>Focus time</h2><p>Personal sessions · last 7 days</p></div><span class="fg-widget-symbol">◷</span></div>
+        <div class="fg-focus-value"><strong>{{ focus//60 }}<small>h</small> {{ focus%60 }}<small>m</small></strong></div>
+        {% if writable_projects %}<form method="post" action="{{ url_for('dashboard_focus') }}" class="fg-focus-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>Project<select name="project_id" required>{% for p in writable_projects %}<option value="{{ p.id }}">{{ p.title }}</option>{% endfor %}</select></label><div class="fg-form-two"><label>Minutes<input name="minutes" type="number" min="1" max="1440" step="1" placeholder="30" required></label><label>Date<input name="day" type="date" value="{{ today }}" max="{{ today }}" required></label></div><label>Note (optional)<input name="note" maxlength="240" placeholder="What did you work on?"></label><button class="fg-btn fg-primary">Log focus session</button></form>{% else %}<p class="fg-empty">Add a project to log focus time.</p>{% endif %}
+      </section>
+    {% elif key=='goals' %}
+      <section class="fg-panel fg-widget">
+        <div class="fg-widget-heading"><div><h2>Milestones</h2><p>Move toward your long-term goals</p></div><a class="fg-link" href="{{ url_for('projects') }}">Projects ↗</a></div>
+        {% for m in milestones %}{% set pct=(100*m.done/m.total)|round|int if m.total else 0 %}<a class="fg-goal" href="{{ url_for('project_detail',project_id=m.project_id) }}"><div><strong>{{ m.title }}</strong><span>{{ pct }}%</span></div><small>{{ m.project_title }} · {{ m.due_date or 'No deadline' }}</small><div class="fg-track"><i style="--fill:{{ pct }}%"></i></div></a>{% else %}<p class="fg-empty">Create a milestone inside a project to track a meaningful goal.</p>{% endfor %}
+      </section>
+    {% elif key in ['upcoming','assigned','recent'] %}
+      <section class="fg-panel fg-widget">
+        <div class="fg-widget-heading"><div><h2>{{ {'upcoming':'Coming up','assigned':'Assigned to you','recent':'Recently added'}[key] }}</h2><p>{{ {'upcoming':'Next deadlines','assigned':assigned_count|string+' open tasks','recent':'Latest project tasks'}[key] }}</p></div><a class="fg-link" href="{{ url_for('tasks') }}">All tasks ↗</a></div>
+        {% set items={'upcoming':upcoming,'assigned':assigned,'recent':tasks}[key] %}{% for task in items %}<div class="fg-list-wrap">{{ task_row(task) }}{% if key=='upcoming' %}<small class="fg-deadline {{ 'warning' if task.due_date<today else '' }}">{{ task.due_date }}</small>{% endif %}</div>{% else %}<p class="fg-empty">No tasks to show.</p>{% endfor %}
+      </section>
+    {% endif %}
+  {% else %}<div class="fg-panel fg-widget fg-atlas"><p>No widgets selected. <a class="fg-link" href="{{ url_for('dashboard_widgets') }}">Choose widgets</a>.</p></div>{% endfor %}
+  </div>
 </div>
 {% endblock %}

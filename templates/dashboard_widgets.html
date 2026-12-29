@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Widgets{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static',filename='dashboard.css') }}"><script src="{{ url_for('static',filename='dashboard.js') }}" defer></script>{% endblock %}
+{% block content %}
+<div class="fg-dash fg-widget-page">
+  <a href="{{ url_for('dashboard') }}" class="fg-link">← Overview</a>
+  <div class="fg-workspace-head"><div><h1>Make it yours.</h1><p>Choose the widgets you want and arrange their reading order.</p></div></div>
+  <form method="post" class="fg-panel fg-widget-picker"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div id="fg-widget-order">
+    {% for key in widget_order %}<div class="fg-picker-row"><label><input type="checkbox" name="widget" value="{{ key }}" {{ 'checked' if key in selected else '' }}><span><strong>{{ widget_defs[key][0] }}</strong><small>{{ widget_defs[key][1] }}</small></span></label><div class="fg-reorder"><button type="button" data-move="-1" aria-label="Move {{ widget_defs[key][0] }} up">↑</button><button type="button" data-move="1" aria-label="Move {{ widget_defs[key][0] }} down">↓</button></div></div>{% endfor %}
+    </div><div class="fg-picker-actions"><button class="fg-btn fg-primary">Save dashboard</button><button class="fg-btn fg-outline" name="reset" value="1">Reset defaults</button></div>
+  </form>
+</div>
+{% endblock %}

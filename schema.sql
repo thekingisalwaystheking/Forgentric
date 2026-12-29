@@ -179,3 +179,18 @@ CREATE TABLE IF NOT EXISTS staff_time (
 );
 CREATE INDEX IF NOT EXISTS staff_reviews_team ON staff_reviews(team_id,task_id,id);
 CREATE INDEX IF NOT EXISTS staff_time_team ON staff_time(team_id,user_id,day);
+
+-- Dashboard: per-account widget preferences and personal development time.
+CREATE TABLE IF NOT EXISTS dashboard_widgets (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    widgets TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS focus_sessions (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    day TEXT NOT NULL,
+    minutes INTEGER NOT NULL CHECK(minutes BETWEEN 1 AND 1440),
+    note TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS focus_sessions_user ON focus_sessions(user_id,day);
