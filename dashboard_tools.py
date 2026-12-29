@@ -4,13 +4,14 @@ import re
 
 WIDGETS = {
     "today": ("Daily plan", "Scheduled tasks and quick completion"),
-    "weekly": ("Weekly progress", "Tasks created and completed over seven days"),
-    "map": ("Project map", "A visual map of your active workspace"),
+    "weekly": ("Weekly progress", "Interactive task creation and completion chart"),
+    "score": ("Growth & score", "Current completion score and growth points"),
+    "map": ("Project map", "Explore your projects in a visual network"),
     "workload": ("Workload mix", "Task status and open priority distribution"),
-    "projects": ("Project atlas", "Progress across active projects"),
-    "focus": ("Focus time", "Log development sessions"),
     "activity": ("Activity heatmap", "Four weeks of recorded project activity"),
-    "team": ("Team pulse", "Progress and deadlines across your team workspaces"),
+    "projects": ("Project atlas", "Progress across active projects"),
+    "team": ("Team pulse", "Progress and deadlines across team workspaces"),
+    "focus": ("Focus time", "Log development sessions"),
     "goals": ("Milestones", "Long-term project goals"),
     "upcoming": ("Coming up", "Upcoming and overdue deadlines"),
     "assigned": ("Assigned to you", "Open tasks assigned to you"),
@@ -88,10 +89,10 @@ def valid_time(value):
         raise ValueError("Use a valid time in HH:MM format.")
     return value or None
 
-def weekly_data(active, today):
-    start = today-timedelta(days=6)
+def weekly_data(active, today, days=7):
+    start = today-timedelta(days=days-1)
     week = []
-    for i in range(7):
+    for i in range(days):
         day = start+timedelta(days=i)
         key = day.isoformat()
         week.append(dict(day=key,label=day.strftime("%a"),number=day.day,

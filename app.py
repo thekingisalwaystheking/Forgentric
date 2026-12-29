@@ -443,7 +443,8 @@ def create_app(test_config=None):
         day_tasks=sorted([t for t in active if t["due_date"]==selected_day.isoformat()],key=lambda t:(t["status"]=="done",t["scheduled_time"] or "99:99",t["id"]))
         inbox=[t for t in active if not t["due_date"] and t["status"]!="done"][:5]
         overdue = sum(t["status"] != "done" and t["due_date"] and t["due_date"] < now.isoformat() for t in active if t["due_date"])
-        week=weekly_data(active,now)
+        chart_data=weekly_data(active,now,28)
+        week=chart_data[-7:]
         max_week=max([1]+[max(d["created"],d["completed"]) for d in week])
         milestones=db.execute("SELECT milestones.*,projects.title AS project_title,COUNT(tasks.id) AS total,COALESCE(SUM(tasks.status='done'),0) AS done FROM milestones JOIN projects ON projects.id=milestones.project_id LEFT JOIN tasks ON tasks.milestone_id=milestones.id WHERE "+access_sql()+" AND projects.archived=0 GROUP BY milestones.id ORDER BY milestones.due_date IS NULL,milestones.due_date LIMIT 8",access_params()).fetchall()
         focus=db.execute("SELECT COALESCE(SUM(minutes),0) FROM focus_sessions JOIN projects ON projects.id=focus_sessions.project_id WHERE focus_sessions.user_id=? AND day BETWEEN ? AND ? AND projects.archived=0 AND "+access_sql(),[g.user["id"],(now-timedelta(days=6)).isoformat(),now.isoformat()]+access_params()).fetchone()[0]
@@ -474,7 +475,7 @@ def create_app(test_config=None):
             team_count=len(teams), shared_count=sum(p["team_id"] is not None for p in projects),
             total=len(active), completed=completed, doing=sum(t["status"]=="doing" for t in active),
             progress=round(100*completed/len(active)) if active else 0, widget_keys=dashboard_widget_keys(),
-            writable_projects=writable_dashboard_projects(), week=week,max_week=max_week,
+            writable_projects=writable_dashboard_projects(), week=week,max_week=max_week,chart_data=chart_data,
             days=days,selected_day=selected_day.isoformat(),selected_label=selected_day.strftime("%A, %d %B"),
             prev_week=(selected_day-timedelta(days=7)).isoformat(),next_week=(selected_day+timedelta(days=7)).isoformat(),
             day_tasks=day_tasks,day_done=sum(t["status"]=="done" for t in day_tasks),inbox=inbox,

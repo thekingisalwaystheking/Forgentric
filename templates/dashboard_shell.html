@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" data-theme="{{ prefs.theme }}" data-accent="{{ prefs.accent }}" data-density="{{ prefs.density }}" data-motion="{{ prefs.motion }}">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#101c22">
+  <title>{% block title %}Workspace{% endblock %} · Forgentric</title>
+  <link rel="icon" href="{{ url_for('static',filename='icon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static',filename='styles.css') }}"><link rel="stylesheet" href="{{ url_for('static',filename='appearance.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static',filename='dashboard.css') }}"><link rel="stylesheet" href="{{ url_for('static',filename='dashboard_canvas.css') }}">
+  <script src="{{ url_for('static',filename='app.js') }}" defer></script><script src="{{ url_for('static',filename='dashboard.js') }}" defer></script>
+</head>
+<body class="fg-canvas">
+<div class="fg-scene" aria-hidden="true"></div>
+<div class="fg-frame">
+  <header class="fg-topnav">
+    <a class="fg-brand" href="{{ url_for('dashboard') }}"><span class="fg-mark">F<span>G</span></span><span>Forgentric</span></a>
+    <nav aria-label="Main navigation" class="fg-nav-tabs">
+      <a href="{{ url_for('dashboard') }}" class="{{ 'active' if request.endpoint=='dashboard' else '' }}"><span aria-hidden="true">◈</span> Overview</a>
+      <a href="{{ url_for('projects') }}"><span aria-hidden="true">▣</span> Projects</a>
+      <a href="{{ url_for('tasks') }}"><span aria-hidden="true">✓</span> Tasks</a>
+      <a href="{{ url_for('calendar_page') }}"><span aria-hidden="true">▦</span> Calendar</a>
+      <a href="{{ url_for('analytics') }}"><span aria-hidden="true">◔</span> Analytics</a>
+      <a href="{{ url_for('teams') }}"><span aria-hidden="true">◎</span> Teams</a>
+    </nav>
+    <div class="fg-nav-tools">
+      <a class="fg-nav-icon" href="{{ url_for('dashboard_widgets') }}" title="Widgets" aria-label="Widgets">⊞</a>
+      <a class="fg-nav-icon" href="{{ url_for('notifications') }}" title="Activity" aria-label="Activity">◉</a>
+      <details class="fg-account"><summary><span class="fg-account-avatar">{{ g.user.username[:1]|upper }}</span><span class="fg-account-name">{{ g.user.username }}</span><span class="fg-account-arrow">⌄</span></summary><div class="fg-account-menu"><a href="{{ url_for('settings') }}">Settings</a><a href="{{ url_for('projects',scope='personal') }}">Personal workspace</a>{% for team in workspace_teams %}<a href="{{ url_for('staff_hub',team_id=team.id) }}">{{ team.name }}</a>{% endfor %}<a href="{{ url_for('teams') }}">Manage teams</a><a href="{{ url_for('export_csv') }}">Export tasks</a><form action="{{ url_for('logout') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit">Sign out</button></form></div></details>
+    </div>
+  </header>
+  <main id="main-content" class="fg-main">
+  {% for category,message in get_flashed_messages(with_categories=true) %}<div class="notice {{ category }}" role="status">{{ message }}</div>{% endfor %}
+  {% block content %}{% endblock %}
+  </main>
+  <footer class="fg-footer"><span>Forgentric</span><a href="{{ url_for('about') }}">About ↗</a></footer>
+</div>
+<div id="live-status" class="sr-only" aria-live="polite"></div>
+</body></html>

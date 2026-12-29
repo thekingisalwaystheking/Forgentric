@@ -59,7 +59,7 @@ class CollaborationTests(unittest.TestCase):
             self.assertEqual(c.get(url).status_code, 200)
         self.assertIn(b"From a spark", c.get("/").data)
         self.assertIn(b"journey-scene", c.get("/about").data)
-        self.assertIn(b"Let's make progress", self.owner.get("/").data)
+        self.assertIn(b'id="fg-greeting"', self.owner.get("/").data)
         self.assertEqual(c.get("/teams").status_code, 302)
 
     def test_invitation_acceptance_role_permissions_and_export(self):

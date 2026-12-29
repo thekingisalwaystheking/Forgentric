@@ -4,7 +4,7 @@ import unittest
 from datetime import date
 from pathlib import Path
 from app import create_app
-from dashboard_tools import parse_command
+from dashboard_tools import parse_command, weekly_data, DEFAULT_WIDGETS
 
 class DashboardUpgradeTests(unittest.TestCase):
     def setUp(self):
@@ -64,6 +64,30 @@ class DashboardUpgradeTests(unittest.TestCase):
         self.assertIn(b"Daily plan",self.client.get("/").data)
         self.post(self.client,"/dashboard/focus",project_id=self.project,minutes="45",day=date.today().isoformat())
         self.assertIn(b"45<small>m",self.client.get("/").data)
+    def test_canvas_and_chart_range(self):
+        import re
+        page=self.client.get("/")
+        self.assertIn(b'class="fg-topnav"',page.data)
+        self.assertIn(b'Growth & score',page.data)
+        self.assertEqual(len(DEFAULT_WIDGETS),13)
+        payload=re.search(rb'id="fg-chart-data">(.*?)</script>',page.data,re.S)
+        history=json.loads(payload.group(1))
+        self.assertEqual(len(history),28)
+        self.assertEqual(history[-1]["day"],date.today().isoformat())
+        for period in (7,14,28):
+            self.assertIn(f'data-chart-period="{period}"'.encode(),page.data)
+        studio=self.client.get("/dashboard/widgets")
+        self.assertIn(b'Widget studio',studio.data)
+        self.assertIn(b'value="score"',studio.data)
+
+    def test_chart_uses_real_completion_dates(self):
+        tasks=[dict(created_at="2026-12-01 10:00",completed_at="2026-12-29 09:00",due_date=None,status="done"),
+               dict(created_at="2026-12-28 10:00",completed_at=None,due_date=None,status="done")]
+        history=weekly_data(tasks,date(2026,12,29),28)
+        self.assertEqual(sum(day["completed"] for day in history),1)
+        self.assertEqual(history[-1]["completed"],1)
+        self.assertEqual(sum(day["created"] for day in history),1)
+
     def test_invalid_time_and_csrf(self):
         r=self.post(self.client,"/dashboard/command/preview",command="Test Cultivation World at 99:00")
         self.assertEqual(r.status_code,400)

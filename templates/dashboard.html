@@ -1,9 +1,5 @@
-{% extends 'base.html' %}
+{% extends 'dashboard_shell.html' %}
 {% block title %}Overview{% endblock %}
-{% block head %}
-<link rel="stylesheet" href="{{ url_for('static',filename='dashboard.css') }}">
-<script src="{{ url_for('static',filename='dashboard.js') }}" defer></script>
-{% endblock %}
 {% macro task_row(task, checked=false) %}
 <div class="fg-task {{ 'is-done' if task.status=='done' else '' }}">
   {% if task.can_edit %}<button class="fg-check" data-task-status="{{ url_for('task_status',task_id=task.id) }}" data-next-status="{{ 'todo' if task.status=='done' else 'done' }}" aria-label="{{ 'Reopen' if task.status=='done' else 'Complete' }} {{ task.title }}" aria-pressed="{{ 'true' if task.status=='done' else 'false' }}">{{ '✓' if task.status=='done' else '' }}</button>{% else %}<span class="fg-check readonly">{{ '✓' if task.status=='done' else '·' }}</span>{% endif %}
@@ -13,43 +9,28 @@
 {% endmacro %}
 {% block content %}
 <div class="fg-dash" id="fg-dashboard" data-csrf="{{ csrf_token }}" data-preview="{{ url_for('dashboard_command_preview') }}" data-save="{{ url_for('dashboard_command_save') }}">
-  <header class="fg-hero">
-    <div class="fg-hero-copy">
-      <p class="fg-date"><span class="fg-dot"></span> {{ today_label }}</p>
-      <h1 id="fg-greeting">Welcome back, {{ g.user.username }}.</h1>
-      <p class="fg-hero-subtitle">Let's make progress.</p>
-      <div class="fg-hero-actions"><a href="{{ url_for('project_new') }}" class="fg-btn fg-primary">＋ New project</a><a href="{{ url_for('task_new') }}" class="fg-btn fg-outline">＋ Add task</a><a href="{{ url_for('dashboard_widgets') }}" class="fg-btn fg-outline">⊞ Widgets</a></div>
-    </div>
-    <div class="fg-score">
-      <div class="fg-ring" style="--score:{{ progress }}%"><div><strong>{{ progress }}<small>%</small></strong><span>Current score</span></div></div>
-      <div class="fg-growth"><small>Growth points</small><strong>{{ completed*10 }} <span>XP</span></strong><span>{{ completed }} completed tasks · 10 XP each</span></div>
-    </div>
+  <header class="fg-canvas-welcome">
+    <div><div class="fg-date"><span class="fg-dot"></span>{{ today_label }}</div><h1 id="fg-greeting">Welcome back, {{ g.user.username }}.</h1></div>
+    <div class="fg-welcome-tools"><div class="fg-inline-metrics"><span><b>{{ projects|length }}</b> Projects</span><span><b>{{ total-completed }}</b> Open</span><span class="{{ 'warning' if overdue else '' }}"><b>{{ overdue }}</b> Overdue</span><span><b>{{ team_count }}</b> Teams</span></div><a class="fg-btn fg-outline" href="{{ url_for('task_new') }}">＋ Task</a><a class="fg-btn fg-primary" href="{{ url_for('project_new') }}">＋ Project</a></div>
   </header>
 
   <section class="fg-command fg-panel" aria-labelledby="command-title">
-    <div class="fg-command-title"><span class="fg-command-icon">✦</span><div><h2 id="command-title">Quick capture</h2><p>Describe what you want to do. Forgentric turns it into tasks.</p></div><span class="fg-offline"><span class="fg-dot"></span> No AI API required</span></div>
     {% if writable_projects %}
-    <form id="fg-command-form" class="fg-command-form"><label class="sr-only" for="fg-command-input">Describe tasks</label><textarea id="fg-command-input" rows="2" maxlength="1200" required placeholder="Build the cultivation system this morning, then test audio tomorrow at 4 PM…"></textarea><button class="fg-btn fg-primary" type="submit" id="fg-parse">Create tasks <span aria-hidden="true">↗</span></button></form>
-    <div class="fg-suggestions"><span>Try:</span><button type="button" data-example="Fix the latest bug tomorrow at 4 PM, then test the build next Monday">Plan a work session</button><button type="button" data-example="Review the roadmap today, then update documentation tomorrow">Create multiple tasks</button><button type="button" data-example="Test the release today at 6 PM high priority">Set a deadline</button></div>
+    <form id="fg-command-form" class="fg-command-form"><span class="fg-command-icon" aria-hidden="true">✧</span><div class="fg-command-label"><h2 id="command-title">Quick capture</h2><small>Turn words into tasks</small></div><label class="sr-only" for="fg-command-input">Describe tasks</label><textarea id="fg-command-input" rows="1" maxlength="1200" required placeholder="Build the cultivation system tomorrow at 9 AM, then test audio…"></textarea><button class="fg-btn fg-primary" type="submit" id="fg-parse">Create <span aria-hidden="true">↗</span></button></form>
+    <div class="fg-suggestions"><button type="button" data-example="Fix the latest bug tomorrow at 4 PM, then test the build next Monday">＋ Plan work session</button><button type="button" data-example="Review the roadmap today, then update documentation tomorrow">＋ Multiple tasks</button><button type="button" data-example="Test the release today at 6 PM high priority">＋ Set deadline</button><span class="fg-offline"><span class="fg-dot"></span> Offline parsing</span></div>
     <div id="fg-command-feedback" role="status" aria-live="polite"></div>
     <div class="fg-drafts" id="fg-drafts" hidden><div class="fg-widget-heading"><div><h3>Review suggested tasks</h3><p>Edit any detail before saving.</p></div><button type="button" class="fg-btn fg-outline" id="fg-clear">Cancel</button></div><div id="fg-draft-rows"></div><button type="button" class="fg-btn fg-primary" id="fg-save">Add tasks to planner</button></div>
-    {% else %}<p class="fg-empty">Create your first project to start capturing tasks.</p><a href="{{ url_for('project_new') }}" class="fg-btn fg-primary">Create a project</a>{% endif %}
+    {% else %}<h2 id="command-title">Quick capture</h2><p class="fg-empty">Create your first project to start capturing tasks.</p><a href="{{ url_for('project_new') }}" class="fg-btn fg-primary">Create a project</a>{% endif %}
     <template id="fg-project-options"><option value="">Choose project</option>{% for p in writable_projects %}<option value="{{ p.id }}">{{ p.title }}</option>{% endfor %}</template>
   </section>
 
-  <div class="fg-metrics" aria-label="Workspace metrics">
-    {% for label,value,detail,symbol in [('Active projects',projects|length,shared_count|string+' shared','▣'),('Open tasks',total-completed,doing|string+' in progress','◷'),('Overdue',overdue,'Across active projects','!'),('Teams',team_count,assigned_count|string+' assigned to you','◎')] %}
-      <article class="fg-panel fg-metric"><div><small>{{ label }}</small><strong>{{ value }}</strong><span>{{ detail }}</span></div><span class="fg-metric-icon {{ 'alert' if label=='Overdue' and overdue else '' }}">{{ symbol }}</span></article>
-    {% endfor %}
-  </div>
-
-  <div class="fg-workspace-head"><div><h2>Your workspace</h2><p>Live progress from your active projects</p></div><a class="fg-btn fg-outline" href="{{ url_for('dashboard_widgets') }}">⊞ Customize widgets</a></div>
+  <div class="fg-workspace-head"><div><h2>Workspace</h2><p>{{ widget_keys|length }} active widgets</p></div><div class="fg-widget-toolbar"><a class="fg-btn fg-outline" href="{{ url_for('dashboard_widgets') }}">⊞ Widget studio</a></div></div>
   <div class="fg-widget-grid">
   {% for key in widget_keys %}
     {% if key=='today' %}
       <section class="fg-panel fg-widget fg-today">
         <div class="fg-widget-heading"><div><h2>Daily plan</h2><p>{{ selected_label }}</p></div><a href="{{ url_for('calendar_page') }}" class="fg-link">Calendar ↗</a></div>
-        <div class="fg-week-nav"><a href="{{ url_for('dashboard',day=prev_week) }}" aria-label="Previous week">‹</a><div class="fg-week-days">{% for d in days %}<a href="{{ url_for('dashboard',day=d.key) }}" class="{{ 'selected' if selected_day==d.key else '' }}" {% if selected_day==d.key %}aria-current="date"{% endif %}><span>{{ d.label }}</span><strong>{{ d.number }}</strong><i class="{{ 'has-tasks' if d.count else '' }}"></i></a>{% endfor %}</div><a href="{{ url_for('dashboard',day=next_week) }}" aria-label="Next week">›</a></div>
+        <div class="fg-week-nav"><a href="{{ url_for('dashboard',day=prev_week) }}" aria-label="Previous week">‹</a><div class="fg-week-days">{% for d in days %}<a href="{{ url_for('dashboard',day=d.key) }}" class="{{ 'selected' if selected_day==d.key else '' }}" {% if selected_day==d.key %}aria-current="date"{% endif %}><span>{{ d.label }}</span><strong>{{ d.number }}</strong><i class="{{ 'has-tasks' if d.count else '' }}"></i><small>{{ d.count if d.count else '·' }}</small></a>{% endfor %}</div><a href="{{ url_for('dashboard',day=next_week) }}" aria-label="Next week">›</a></div>
         <div class="fg-daily-progress"><span>{{ day_done }} / {{ day_tasks|length }} completed</span><span>{{ (day_done/day_tasks|length*100)|round|int if day_tasks else 0 }}%</span></div>
         <div class="fg-track"><i style="--fill:{{ (day_done/day_tasks|length*100)|round|int if day_tasks else 0 }}%"></i></div>
         <div class="fg-task-list">{% for task in day_tasks %}{{ task_row(task) }}{% else %}<p class="fg-empty">Nothing scheduled for this day.</p>{% endfor %}</div>
@@ -58,12 +39,18 @@
     {% elif key=='weekly' %}
       <section class="fg-panel fg-widget fg-weekly">
         <div class="fg-widget-heading"><div><h2>Weekly progress</h2><p>Last 7 days</p></div><a class="fg-link" href="{{ url_for('analytics') }}">Analytics ↗</a></div>
-        <div class="fg-chart-summary"><strong>{{ week|sum(attribute='completed') }}</strong><span>tasks completed<br><small>{{ week|sum(attribute='created') }} tasks created</small></span></div>
-        <div class="fg-plot" role="img" aria-label="Daily task creation and recorded completion for the last seven days">
-          {% for d in week %}<div class="fg-bar-day" title="{{ d.day }}: {{ d.created }} created, {{ d.completed }} completed"><div class="fg-pair"><i class="created" style="--bar:{{ 100*d.created/max_week }}%"></i><i class="completed" style="--bar:{{ 100*d.completed/max_week }}%"></i></div><span>{{ d.label }}</span><small>{{ d.completed }}</small></div>{% endfor %}
-        </div>
+        <div class="fg-chart-summary"><div><strong id="fg-chart-completions">{{ week|sum(attribute='completed') }}</strong><span> Completed</span></div><div class="fg-chart-created"><strong id="fg-chart-created">{{ week|sum(attribute='created') }}</strong><span> Created</span></div><div class="fg-chart-period" role="group" aria-label="Chart interval"><button type="button" data-chart-period="7" aria-pressed="true">7D</button><button type="button" data-chart-period="14" aria-pressed="false">14D</button><button type="button" data-chart-period="28" aria-pressed="false">28D</button></div></div>
+        <div class="fg-chart-shell" id="fg-chart-shell"><canvas id="fg-output-chart" role="img" aria-label="Daily number of tasks created and completed" hidden></canvas><div class="fg-plot" id="fg-chart-fallback" role="img" aria-label="Daily task creation and recorded completion for the last seven days">{% for d in week %}<div class="fg-bar-day" title="{{ d.day }}: {{ d.created }} created, {{ d.completed }} completed"><div class="fg-pair"><i class="created" style="--bar:{{ 100*d.created/max_week }}%"></i><i class="completed" style="--bar:{{ 100*d.completed/max_week }}%"></i></div><span>{{ d.label }}</span></div>{% endfor %}</div><div class="fg-chart-tooltip" id="fg-chart-tooltip" hidden role="status"></div></div>
+        <script type="application/json" id="fg-chart-data">{{ chart_data|tojson }}</script>
         <div class="fg-legend"><span><i class="created"></i> Created</span><span><i class="completed"></i> Completed</span></div>
+        <details class="fg-chart-details"><summary>View chart values</summary><div id="fg-chart-table">{% for d in week %}<div>{{ d.day }} · {{ d.created }} created · {{ d.completed }} completed</div>{% endfor %}</div></details>
         <p class="fg-footnote">Only recorded completions are shown; older completion dates are not reconstructed.</p>
+      </section>
+    {% elif key=='score' %}
+      <section class="fg-panel fg-widget fg-score-widget">
+        <div class="fg-widget-heading"><div><h2>Growth & score</h2><p>Active workspace progress</p></div><span class="fg-orbit-icon" aria-hidden="true">✧</span></div>
+        <div class="fg-score-composition"><div class="fg-ring" style="--score:{{ progress }}%"><div><strong>{{ progress }}<small>%</small></strong><span>Current score</span></div></div><div class="fg-growth"><small>Growth points</small><strong>{{ completed*10 }} <span>XP</span></strong><span>{{ completed }} of {{ total }} done</span></div></div>
+        <div class="fg-score-bottom"><div class="fg-score-markers" aria-label="Task completion">{% for i in range(20) %}<i class="{{ 'filled' if progress>=((i+1)*5) else '' }}"></i>{% endfor %}</div><div><span>10 XP per completed task</span><a href="{{ url_for('analytics') }}" class="fg-link">Details ↗</a></div></div>
       </section>
     {% elif key=='projects' %}
       <section class="fg-panel fg-widget fg-atlas">
@@ -92,7 +79,7 @@
         <div class="fg-heat-labels"><span>{{ heatmap[0].day }}</span><span>{{ heatmap[-1].day }}</span></div><div class="fg-heat-legend"><span>Less</span>{% for n in range(5) %}<i class="fg-heat-cell level-{{ n }}"></i>{% endfor %}<span>More</span></div>
       </section>
     {% elif key=='team' %}
-      <section class="fg-panel fg-widget">
+      <section class="fg-panel fg-widget fg-team">
         <div class="fg-widget-heading"><div><h2>Team pulse</h2><p>Company and collaborative workspaces</p></div><a href="{{ url_for('teams') }}" class="fg-link">Manage teams ↗</a></div>
         {% for team in team_pulse %}<a class="fg-team-pulse" href="{{ url_for('staff_hub',team_id=team.id) }}"><div><strong>{{ team.name }}</strong><span class="fg-task-tag">{{ team.role|capitalize }}</span></div><small>{{ team.projects }} projects · {{ team.done }}/{{ team.total }} tasks done</small><div class="fg-track"><i style="--fill:{{ team.progress }}%"></i></div><div><span>{{ team.progress }}% complete</span><span class="{{ 'warning' if team.overdue else '' }}">{{ team.overdue }} overdue</span></div></a>{% else %}<p class="fg-empty">Team workspaces bring colleagues, projects, roles and staff tools together.</p><a href="{{ url_for('teams') }}" class="fg-btn fg-outline">Go to teams ↗</a>{% endfor %}
       </section>
@@ -103,12 +90,12 @@
         {% if writable_projects %}<form method="post" action="{{ url_for('dashboard_focus') }}" class="fg-focus-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>Project<select name="project_id" required>{% for p in writable_projects %}<option value="{{ p.id }}">{{ p.title }}</option>{% endfor %}</select></label><div class="fg-form-two"><label>Minutes<input name="minutes" type="number" min="1" max="1440" step="1" placeholder="30" required></label><label>Date<input name="day" type="date" value="{{ today }}" max="{{ today }}" required></label></div><label>Note (optional)<input name="note" maxlength="240" placeholder="What did you work on?"></label><button class="fg-btn fg-primary">Log focus session</button></form>{% else %}<p class="fg-empty">Add a project to log focus time.</p>{% endif %}
       </section>
     {% elif key=='goals' %}
-      <section class="fg-panel fg-widget">
+      <section class="fg-panel fg-widget fg-goals">
         <div class="fg-widget-heading"><div><h2>Milestones</h2><p>Move toward your long-term goals</p></div><a class="fg-link" href="{{ url_for('projects') }}">Projects ↗</a></div>
         {% for m in milestones %}{% set pct=(100*m.done/m.total)|round|int if m.total else 0 %}<a class="fg-goal" href="{{ url_for('project_detail',project_id=m.project_id) }}"><div><strong>{{ m.title }}</strong><span>{{ pct }}%</span></div><small>{{ m.project_title }} · {{ m.due_date or 'No deadline' }}</small><div class="fg-track"><i style="--fill:{{ pct }}%"></i></div></a>{% else %}<p class="fg-empty">Create a milestone inside a project to track a meaningful goal.</p>{% endfor %}
       </section>
     {% elif key in ['upcoming','assigned','recent'] %}
-      <section class="fg-panel fg-widget">
+      <section class="fg-panel fg-widget fg-list-widget">
         <div class="fg-widget-heading"><div><h2>{{ {'upcoming':'Coming up','assigned':'Assigned to you','recent':'Recently added'}[key] }}</h2><p>{{ {'upcoming':'Next deadlines','assigned':assigned_count|string+' open tasks','recent':'Latest project tasks'}[key] }}</p></div><a class="fg-link" href="{{ url_for('tasks') }}">All tasks ↗</a></div>
         {% set items={'upcoming':upcoming,'assigned':assigned,'recent':tasks}[key] %}{% for task in items %}<div class="fg-list-wrap">{{ task_row(task) }}{% if key=='upcoming' %}<small class="fg-deadline {{ 'warning' if task.due_date<today else '' }}">{{ task.due_date }}</small>{% endif %}</div>{% else %}<p class="fg-empty">No tasks to show.</p>{% endfor %}
       </section>

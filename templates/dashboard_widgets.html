@@ -1,14 +1,29 @@
-{% extends 'base.html' %}
-{% block title %}Widgets{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static',filename='dashboard.css') }}"><script src="{{ url_for('static',filename='dashboard.js') }}" defer></script>{% endblock %}
+{% extends 'dashboard_shell.html' %}
+{% block title %}Widget studio{% endblock %}
 {% block content %}
 <div class="fg-dash fg-widget-page">
-  <a href="{{ url_for('dashboard') }}" class="fg-link">← Overview</a>
-  <div class="fg-workspace-head"><div><h1>Make it yours.</h1><p>Choose the widgets you want and arrange their reading order.</p></div></div>
-  <form method="post" class="fg-panel fg-widget-picker"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <div id="fg-widget-order">
-    {% for key in widget_order %}<div class="fg-picker-row"><label><input type="checkbox" name="widget" value="{{ key }}" {{ 'checked' if key in selected else '' }}><span><strong>{{ widget_defs[key][0] }}</strong><small>{{ widget_defs[key][1] }}</small></span></label><div class="fg-reorder"><button type="button" data-move="-1" aria-label="Move {{ widget_defs[key][0] }} up">↑</button><button type="button" data-move="1" aria-label="Move {{ widget_defs[key][0] }} down">↓</button></div></div>{% endfor %}
-    </div><div class="fg-picker-actions"><button class="fg-btn fg-primary">Save dashboard</button><button class="fg-btn fg-outline" name="reset" value="1">Reset defaults</button></div>
+  <header class="fg-studio-hero"><div><a href="{{ url_for('dashboard') }}" class="fg-link">← Workspace</a><h1>Widget studio</h1><p>Build a workspace around the way you work. Enable widgets, then drag or use the arrows to rearrange them.</p></div><div class="fg-studio-count"><strong id="fg-enabled-count">{{ selected|length }}</strong><span>of {{ widget_defs|length }} enabled</span></div></header>
+  <form method="post" class="fg-widget-picker"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="fg-studio-toolbar"><h2>Widget library</h2><div><button type="button" class="fg-btn fg-outline" id="fg-select-all">Enable all</button><button class="fg-btn fg-primary">Save dashboard ↗</button></div></div>
+    <div id="fg-widget-order" class="fg-studio-grid">
+    {% for key in widget_order %}
+    <article class="fg-panel fg-picker-row {{ 'enabled' if key in selected else '' }}" data-widget="{{ key }}" draggable="true">
+      <div class="fg-tile-top"><span class="fg-drag" title="Drag to reorder">⠿</span><span class="fg-widget-kind">{{ {'today':'Planner','weekly':'Analytics','score':'Progress','map':'Projects','workload':'Analytics','activity':'Analytics','projects':'Projects','team':'Collaboration','focus':'Time','goals':'Projects','upcoming':'Planner','assigned':'Collaboration','recent':'Planner'}[key] }}</span><label class="fg-switch"><input type="checkbox" name="widget" value="{{ key }}" {{ 'checked' if key in selected else '' }} aria-label="Enable {{ widget_defs[key][0] }}"><i></i></label></div>
+      <div class="fg-widget-preview preview-{{ key }}" aria-hidden="true">
+        {% if key in ['weekly','focus'] %}<div class="fg-mini-chart">{% for n in [25,55,42,84,63,95,70] %}<i style="--n:{{ n }}%"></i>{% endfor %}</div>
+        {% elif key in ['score','workload'] %}<div class="fg-mini-ring"><span>✧</span></div><div class="fg-mini-lines"><i></i><i></i><i></i></div>
+        {% elif key=='map' %}<div class="fg-mini-network"><i></i><i></i><i></i><i></i><b>FG</b></div>
+        {% elif key=='activity' %}<div class="fg-mini-heat">{% for n in range(28) %}<i style="--n:{{ (n*7+3)%5 }}"></i>{% endfor %}</div>
+        {% elif key=='today' %}<div class="fg-mini-calendar">{% for n in range(7) %}<i class="{{ 'on' if n==2 else '' }}"></i>{% endfor %}</div><div class="fg-mini-lines"><i></i><i></i><i></i></div>
+        {% elif key in ['goals','projects','team'] %}<div class="fg-mini-progress">{% for n in [74,42,90] %}<i><b style="width:{{ n }}%"></b></i>{% endfor %}</div>
+        {% else %}<div class="fg-mini-checklist">{% for n in range(4) %}<div><i></i><b></b><small></small></div>{% endfor %}</div>{% endif %}
+      </div>
+      <div class="fg-tile-copy"><strong>{{ widget_defs[key][0] }}</strong><small>{{ widget_defs[key][1] }}</small></div>
+      <div class="fg-tile-footer"><span class="fg-tile-status">{{ 'Enabled' if key in selected else 'Hidden' }}</span><div class="fg-reorder"><button type="button" data-move="-1" aria-label="Move {{ widget_defs[key][0] }} up">↑</button><button type="button" data-move="1" aria-label="Move {{ widget_defs[key][0] }} down">↓</button></div></div>
+    </article>
+    {% endfor %}
+    </div>
+    <div class="fg-picker-actions"><button class="fg-btn fg-primary">Save dashboard</button><button class="fg-btn fg-outline" name="reset" value="1">Reset defaults</button><a class="fg-btn fg-outline" href="{{ url_for('dashboard') }}">Cancel</a></div>
   </form>
 </div>
 {% endblock %}
