@@ -1,6 +1,7 @@
 
 import csv
 import io
+import json
 import os
 import secrets
 import sqlite3
@@ -14,6 +15,7 @@ from flask import (
     request, session, url_for,
 )
 from advanced import install, preferences, record
+from dashboard_tools import WIDGETS, DEFAULT_WIDGETS, parse_command, valid_time, weekly_data
 from staff import install_staff
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -323,11 +325,102 @@ def create_app(test_config=None):
     def about():
         return render_template("landing.html", about=True)
 
+    def dashboard_widget_keys():
+        row = get_db().execute("SELECT widgets FROM dashboard_widgets WHERE user_id=?", (g.user["id"],)).fetchone()
+        if not row:
+            return DEFAULT_WIDGETS[:]
+        try:
+            keys = json.loads(row["widgets"])
+            if isinstance(keys, list) and all(isinstance(k,str) and k in WIDGETS for k in keys):
+                return list(dict.fromkeys(keys))
+        except (ValueError, TypeError):
+            pass
+        return DEFAULT_WIDGETS[:]
+
+    def writable_dashboard_projects():
+        return get_db().execute("SELECT id,title FROM projects WHERE archived=0 AND "+access_sql(True)+" ORDER BY title", access_params()).fetchall()
+
+    @app.route("/dashboard/widgets", methods=["GET","POST"])
+    @login_required
+    def dashboard_widgets():
+        if request.method == "POST":
+            keys = request.form.getlist("widget")
+            if request.form.get("reset") == "1":
+                keys = DEFAULT_WIDGETS[:]
+            if len(keys)!=len(set(keys)) or any(k not in WIDGETS for k in keys):
+                abort(400,"Invalid widget selection.")
+            with get_db() as db:
+                db.execute("INSERT INTO dashboard_widgets(user_id,widgets) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET widgets=excluded.widgets", (g.user["id"],json.dumps(keys)))
+            flash("Dashboard widgets saved.","success")
+            return redirect(url_for("dashboard"))
+        keys = dashboard_widget_keys()
+        return render_template("dashboard_widgets.html", widget_defs=WIDGETS, widget_order=keys+[k for k in WIDGETS if k not in keys], selected=keys)
+
+    @app.post("/dashboard/command/preview")
+    @login_required
+    def dashboard_command_preview():
+        try:
+            projects = writable_dashboard_projects()
+            if not projects: raise ValueError("Create an editable project before adding tasks.")
+            command = field("command",1200,True)
+            local_day = date.fromisoformat(valid_date(request.form.get("local_day")) or date.today().isoformat())
+            if abs((local_day-date.today()).days)>1: local_day=date.today()
+            return jsonify(tasks=parse_command(command, projects, local_day))
+        except ValueError as error:
+            return jsonify(error=str(error)),400
+
+    @app.post("/dashboard/command/save")
+    @login_required
+    def dashboard_command_save():
+        try:
+            drafts=json.loads(request.form.get("tasks",""))
+            if not isinstance(drafts,list) or not 1<=len(drafts)<=12: raise ValueError("Choose between 1 and 12 tasks.")
+            db=get_db()
+            allowed={p["id"] for p in writable_dashboard_projects()}
+            validated=[]
+            for draft in drafts:
+                if not isinstance(draft,dict): raise ValueError("Invalid task.")
+                title=draft.get("title","")
+                if not isinstance(title,str) or not 1<=len(title.strip())<=160: raise ValueError("Each task needs a title of 1–160 characters.")
+                project_id=int(draft.get("project_id",""))
+                if project_id not in allowed: raise ValueError("Choose an active project where you can edit tasks.")
+                priority=draft.get("priority","medium")
+                if priority not in PRIORITIES: raise ValueError("Choose a valid priority.")
+                due=valid_date(draft.get("due_date"))
+                at=valid_time(draft.get("scheduled_time"))
+                if at and not due: raise ValueError("A scheduled time needs a date.")
+                validated.append((project_id,title.strip(),priority,due,at))
+            with db:
+                for project_id,title,priority,due,at in validated:
+                    db.execute("INSERT INTO tasks(project_id,title,priority,due_date,scheduled_time) VALUES(?,?,?,?,?)",(project_id,title,priority,due,at))
+                    record(db,project_id,"Task created",title)
+            flash(f"{len(validated)} task(s) added to your planner.","success")
+            return jsonify(ok=True,count=len(validated))
+        except (ValueError,TypeError,AttributeError,OverflowError) as error:
+            return jsonify(error=str(error) if isinstance(error,ValueError) else "Invalid task details."),400
+
+    @app.post("/dashboard/focus")
+    @login_required
+    def dashboard_focus():
+        try:
+            project_id=int(request.form.get("project_id",""))
+            minutes=int(request.form.get("minutes",""))
+            day=valid_date(request.form.get("day")) or date.today().isoformat()
+            if not 1<=minutes<=1440 or day>date.today().isoformat(): raise ValueError("Enter 1–1,440 minutes and a date no later than today.")
+            if project_id not in {p["id"] for p in writable_dashboard_projects()}: raise ValueError("Choose an editable active project.")
+            with get_db() as db:
+                db.execute("INSERT INTO focus_sessions(user_id,project_id,day,minutes,note) VALUES(?,?,?,?,?)",(g.user["id"],project_id,day,minutes,field("note",240)))
+            flash("Focus session logged.","success")
+        except ValueError as error:
+            flash(str(error),"error")
+        return redirect(url_for("dashboard"))
+
     @app.get("/")
     def dashboard():
         if not g.user:
             return render_template("landing.html", about=False)
-        projects = get_db().execute(
+        db=get_db()
+        projects = db.execute(
             "SELECT projects.*, COUNT(tasks.id) AS task_count, "
             "COALESCE(SUM(tasks.status='done'),0) AS done_count FROM projects "
             "LEFT JOIN tasks ON tasks.project_id=projects.id "
@@ -335,21 +428,58 @@ def create_app(test_config=None):
             "ORDER BY projects.id DESC", access_params()
         ).fetchall()
         query, params = task_query()
-        active = get_db().execute(query + " AND projects.archived=0 ORDER BY tasks.id DESC", params).fetchall()
+        active = db.execute(query + " AND projects.archived=0 ORDER BY tasks.id DESC", params).fetchall()
         completed = sum(task["status"] == "done" for task in active)
-        upcoming = sorted(
-            [task for task in active if task["due_date"] and task["status"] != "done"],
-            key=lambda task: task["due_date"],
-        )[:5]
+        upcoming = sorted([task for task in active if task["due_date"] and task["status"] != "done"],key=lambda task: task["due_date"])[:6]
         assigned = [t for t in active if t["assignee_id"] == g.user["id"] and t["status"] != "done"]
-        overdue = sum(t["status"] != "done" and t["due_date"] and t["due_date"] < date.today().isoformat() for t in active if t["due_date"])
+        now=date.today()
+        try: selected_day=date.fromisoformat(request.args.get("day",now.isoformat()))
+        except ValueError: selected_day=now
+        if not date(1900,1,8)<=selected_day<=date(9999,12,23): selected_day=now
+        # Keep the dashboard week centered on the selected day, with clear navigation.
+        monday=selected_day-timedelta(days=selected_day.weekday())
+        days=[dict(key=(monday+timedelta(days=i)).isoformat(),label=(monday+timedelta(days=i)).strftime("%a"),number=(monday+timedelta(days=i)).day) for i in range(7)]
+        for day in days: day["count"]=sum(t["due_date"]==day["key"] and t["status"]!="done" for t in active)
+        day_tasks=sorted([t for t in active if t["due_date"]==selected_day.isoformat()],key=lambda t:(t["status"]=="done",t["scheduled_time"] or "99:99",t["id"]))
+        inbox=[t for t in active if not t["due_date"] and t["status"]!="done"][:5]
+        overdue = sum(t["status"] != "done" and t["due_date"] and t["due_date"] < now.isoformat() for t in active if t["due_date"])
+        chart_data=weekly_data(active,now,28)
+        week=chart_data[-7:]
+        max_week=max([1]+[max(d["created"],d["completed"]) for d in week])
+        milestones=db.execute("SELECT milestones.*,projects.title AS project_title,COUNT(tasks.id) AS total,COALESCE(SUM(tasks.status='done'),0) AS done FROM milestones JOIN projects ON projects.id=milestones.project_id LEFT JOIN tasks ON tasks.milestone_id=milestones.id WHERE "+access_sql()+" AND projects.archived=0 GROUP BY milestones.id ORDER BY milestones.due_date IS NULL,milestones.due_date LIMIT 8",access_params()).fetchall()
+        focus=db.execute("SELECT COALESCE(SUM(minutes),0) FROM focus_sessions JOIN projects ON projects.id=focus_sessions.project_id WHERE focus_sessions.user_id=? AND day BETWEEN ? AND ? AND projects.archived=0 AND "+access_sql(),[g.user["id"],(now-timedelta(days=6)).isoformat(),now.isoformat()]+access_params()).fetchone()[0]
+        teams=my_teams()
+        team_pulse=[]
+        for team in teams:
+            scoped=[t for t in active if t["team_id"]==team["id"]]
+            finished=sum(t["status"]=="done" for t in scoped)
+            team_pulse.append(dict(id=team["id"],name=team["name"],role=team["role"],total=len(scoped),done=finished,
+                projects=sum(p["team_id"]==team["id"] for p in projects),
+                overdue=sum(t["status"]!="done" and bool(t["due_date"]) and t["due_date"]<now.isoformat() for t in scoped),
+                progress=round(100*finished/len(scoped)) if scoped else 0))
+        activity_start=now-timedelta(days=27)
+        activity_rows=db.execute("SELECT substr(project_activity.created_at,1,10) AS day,COUNT(*) AS count FROM project_activity JOIN projects ON projects.id=project_activity.project_id WHERE projects.archived=0 AND "+access_sql()+" AND project_activity.created_at>=? GROUP BY day",access_params()+[activity_start.isoformat()]).fetchall()
+        counts={r["day"]:r["count"] for r in activity_rows}
+        heatmap=[]
+        for offset in range(28):
+            day=activity_start+timedelta(days=offset)
+            count=counts.get(day.isoformat(),0)
+            heatmap.append(dict(day=day.strftime("%d %b"),count=count,level=0 if not count else 1 if count==1 else 2 if count<=3 else 3 if count<=6 else 4))
+        priorities_count={p:sum(t["priority"]==p and t["status"]!="done" for t in active) for p in PRIORITIES}
+        todo_count=sum(t["status"]=="todo" for t in active)
+        doing_count=sum(t["status"]=="doing" for t in active)
+        doing_end=round(100*(completed+doing_count)/len(active)) if active else 0
         return render_template(
-            "dashboard.html", projects=projects, tasks=active[:5], upcoming=upcoming,
-            assigned=assigned[:5], assigned_count=len(assigned), overdue=overdue,
-            team_count=len(my_teams()), shared_count=sum(p["team_id"] is not None for p in projects),
-            total=len(active), completed=completed,
-            doing=sum(task["status"] == "doing" for task in active),
-            progress=round(100 * completed / len(active)) if active else 0,
+            "dashboard.html", projects=projects, tasks=active[:6], upcoming=upcoming,
+            assigned=assigned[:6], assigned_count=len(assigned), overdue=overdue,
+            team_count=len(teams), shared_count=sum(p["team_id"] is not None for p in projects),
+            total=len(active), completed=completed, doing=sum(t["status"]=="doing" for t in active),
+            progress=round(100*completed/len(active)) if active else 0, widget_keys=dashboard_widget_keys(),
+            writable_projects=writable_dashboard_projects(), week=week,max_week=max_week,chart_data=chart_data,
+            days=days,selected_day=selected_day.isoformat(),selected_label=selected_day.strftime("%A, %d %B"),
+            prev_week=(selected_day-timedelta(days=7)).isoformat(),next_week=(selected_day+timedelta(days=7)).isoformat(),
+            day_tasks=day_tasks,day_done=sum(t["status"]=="done" for t in day_tasks),inbox=inbox,
+            milestones=milestones,focus=focus, team_pulse=team_pulse,heatmap=heatmap,priorities_count=priorities_count,todo_count=todo_count,doing_end=doing_end,today_label=now.strftime("%A, %d %B %Y")
         )
 
     @app.get("/projects")
@@ -505,6 +635,8 @@ def create_app(test_config=None):
                 if status not in STATUSES or priority not in PRIORITIES:
                     raise ValueError("Please choose a valid status and priority.")
                 due_date = valid_date(request.form.get("due_date"))
+                scheduled_time = valid_time(request.form.get("scheduled_time", task["scheduled_time"] if task else ""))
+                if scheduled_time and not due_date: raise ValueError("A scheduled time needs a due date.")
                 milestone_id = None
                 if request.form.get("milestone_id"):
                     try:
@@ -518,11 +650,11 @@ def create_app(test_config=None):
                     ).fetchone():
                         raise ValueError("That milestone does not belong to this project.")
                 with db:
-                    data = (project_id, milestone_id, title, description, status, priority, due_date, assignee_id)
+                    data = (project_id, milestone_id, title, description, status, priority, due_date, assignee_id, scheduled_time)
                     if task:
                         db.execute(
                             "UPDATE tasks SET project_id=?,milestone_id=?,title=?,description=?,"
-                            "status=?,priority=?,due_date=?,assignee_id=?,updated_at=CURRENT_TIMESTAMP WHERE id=?",
+                            "status=?,priority=?,due_date=?,assignee_id=?,scheduled_time=?,updated_at=CURRENT_TIMESTAMP WHERE id=?",
                             data + (task["id"],),
                         )
                         if task["project_id"] != project_id:
@@ -530,8 +662,8 @@ def create_app(test_config=None):
                             record(db,task["project_id"],"Task moved",task["title"])
                     else:
                         db.execute(
-                            "INSERT INTO tasks(project_id,milestone_id,title,description,status,priority,due_date,assignee_id) "
-                            "VALUES (?,?,?,?,?,?,?,?)", data,
+                            "INSERT INTO tasks(project_id,milestone_id,title,description,status,priority,due_date,assignee_id,scheduled_time) "
+                            "VALUES (?,?,?,?,?,?,?,?,?)", data,
                         )
                     record(db,project_id,"Task updated" if task else "Task created",title)
                 flash("Task saved.", "success")
@@ -880,6 +1012,17 @@ def create_app(test_config=None):
             if "assignee_id" not in {row["name"] for row in db.execute("PRAGMA table_info(tasks)")}:
                 db.execute("ALTER TABLE tasks ADD COLUMN assignee_id INTEGER REFERENCES users(id) ON DELETE SET NULL")
             db.execute("CREATE INDEX IF NOT EXISTS projects_team ON projects(team_id)")
+            columns={row["name"] for row in db.execute("PRAGMA table_info(tasks)")}
+            if "scheduled_time" not in columns:
+                db.execute("ALTER TABLE tasks ADD COLUMN scheduled_time TEXT")
+            if "completed_at" not in columns:
+                db.execute("ALTER TABLE tasks ADD COLUMN completed_at TEXT")
+            # Preserve old data; record genuine completion timestamps only from this version onward.
+            db.execute("""CREATE TRIGGER IF NOT EXISTS tasks_completion_insert AFTER INSERT ON tasks
+                WHEN NEW.status='done' BEGIN UPDATE tasks SET completed_at=CURRENT_TIMESTAMP WHERE id=NEW.id; END""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS tasks_completion_update AFTER UPDATE OF status ON tasks
+                WHEN NEW.status<>OLD.status BEGIN UPDATE tasks SET completed_at=CASE WHEN NEW.status='done' THEN CURRENT_TIMESTAMP ELSE NULL END WHERE id=NEW.id; END""")
+
     return app
 
 

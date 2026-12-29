@@ -65,7 +65,7 @@ class ForgentricTests(unittest.TestCase):
         self.assertEqual(bad.status_code, 400)
         good = self.post("/login", {"username": "ALICE", "password": "StrongExample123!"}, follow=True)
         self.assertEqual(good.status_code, 200)
-        self.assertIn(b"Let's make progress", good.data)
+        self.assertIn(b'id="fg-greeting"', good.data)
 
     def test_duplicate_username_rejected_case_insensitively(self):
         other = self.app.test_client()
