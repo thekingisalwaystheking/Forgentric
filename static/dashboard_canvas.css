@@ -67,3 +67,18 @@ html[data-theme=system] .fg-scene{background:linear-gradient(180deg,#def4f3b0,#d
 html[data-theme=system] .fg-topnav{background:#e5f2f3e9;border-color:#54818e40}html[data-theme=system] .fg-brand,html[data-theme=system] .fg-canvas-welcome h1{color:#18343e;text-shadow:none}html[data-theme=system] .fg-canvas-welcome .fg-date{color:#325c66}html[data-theme=system] .fg-nav-tabs{background:#c3d9df88}html[data-theme=system] .fg-nav-tabs a:not(.active){color:#31535d}html[data-theme=system] .fg-nav-icon,html[data-theme=system] .fg-account summary{color:#31535d;background:#b8d6de44}html[data-theme=system] .fg-inline-metrics{background:#eaf6f6bd;color:#415e67}html[data-theme=system] .fg-inline-metrics b{color:#233744}html[data-theme=system] .fg-canvas .fg-dash{--panel:#e2f0f2;--bg:#f4fafb;--line:#aec8cc;--fg-soft:#accdd660;--danger:#922837}html[data-theme=system] .fg-canvas .fg-panel:not(.fg-score-widget):not(.fg-command){background:#e8f4f5ec;border-color:#6a939a45;box-shadow:inset 0 1px 0 white,0 9px 25px #2e5b6520}html[data-theme=system] .fg-canvas .fg-widget:not(.fg-score-widget) :is(h2,.fg-task-main strong),html[data-theme=system] .fg-canvas .fg-workspace-head h2{color:#203c45}html[data-theme=system] .fg-canvas .fg-widget:not(.fg-score-widget) :is(p,.fg-task-main small,.fg-chart-summary span,.fg-footnote,.fg-chart-details,.fg-task-tag){color:#42636d}html[data-theme=system] .fg-canvas .fg-week-days>a:not(.selected){background:#c5dfe9;color:#315965}html[data-theme=system] .fg-canvas .fg-btn:not(.fg-primary){background:#d5e9ed;color:#244d59;border-color:#7daeb6}
 html[data-theme=system] .fg-canvas .fg-command{background:#183b45;color:#ecfffc}html[data-theme=system] .fg-canvas .fg-command textarea{color:#e9fff7;background:#112d36}html[data-theme=system] .fg-canvas .fg-command .fg-primary{color:#0a3136}html[data-theme=system] .fg-canvas .fg-studio-hero h1{color:#18343e}html[data-theme=system] .fg-canvas .fg-studio-hero p,html[data-theme=system] .fg-canvas .fg-tile-copy small,html[data-theme=system] .fg-canvas .fg-widget-kind,html[data-theme=system] .fg-canvas .fg-tile-status{color:#42636d}
 }
+
+/* Restore the original seasonal panorama to the greeting banner only. */
+.fg-canvas .fg-canvas-welcome{
+  min-height:144px;
+  padding:20px 22px;
+  border:1px solid #c0e8e94a;
+  border-radius:17px;
+  background:linear-gradient(90deg,#07171ae6 0%,#0b222b70 50%,#0b222b18 100%),url('dashboard-snowfall.webp') center 32%/cover no-repeat;
+  box-shadow:inset 0 1px 0 #eafff246,0 8px 25px #040f1636;
+}
+.fg-canvas .fg-dash .fg-canvas-welcome h1{color:#f0fbf9;text-shadow:0 2px 12px #061719b0}
+.fg-canvas .fg-dash .fg-canvas-welcome .fg-date{color:#d8f0ec}
+@media(max-width:760px){
+  .fg-canvas .fg-canvas-welcome{min-height:143px;padding:14px;background-position:72% 38%}
+}
